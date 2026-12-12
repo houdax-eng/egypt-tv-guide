@@ -555,6 +555,7 @@ html { -webkit-text-size-adjust: 100%; }
 .tv-terr-name { flex: 1 1 auto; }
 .tv-terr-hint { margin: 0 0 10px; font-size: 13px; color: var(--tv-muted); line-height: 1.6; }
 
+.tv-ram-count { margin: -4px 0 10px; font-size: 12.5px; color: var(--tv-muted); }
 .tv-ramadan { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .tv-ramadan-card {
     padding: 14px;

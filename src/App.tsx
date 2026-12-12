@@ -433,12 +433,30 @@ function TerrestrialView({ onOpen }: { onOpen: (id: string) => void }) {
 }
 
 function RamadanView() {
+    const [ch, setCh] = useState('الكل');
+    const chans = ['الكل', ...Array.from(new Set(ramadanSeries.flatMap((s) => s.channels || [])))];
+    const list = ch === 'الكل' ? ramadanSeries : ramadanSeries.filter((s) => (s.channels || []).includes(ch));
     return (
         <div className="tv-home">
             <p className="tv-section">رمضان</p>
             {ramadanSeries.length ? (
-                <ul className="tv-ramadan">
-                    {ramadanSeries.map((s) => {
+                <>
+                    <nav className="tv-countries" aria-label="القنوات">
+                        {chans.map((c) => (
+                            <button
+                                key={c}
+                                type="button"
+                                className={c === ch ? 'tv-country is-on' : 'tv-country'}
+                                aria-pressed={c === ch}
+                                onClick={() => setCh(c)}
+                            >
+                                {c}
+                            </button>
+                        ))}
+                    </nav>
+                    <p className="tv-ram-count">{list.length} مسلسل</p>
+                    <ul className="tv-ramadan">
+                    {list.map((s) => {
                         const facts: [string, string][] = [];
                         if (s.channels && s.channels.length) facts.push(['القنوات', s.channels.join(' · ')]);
                         if (s.episodes) facts.push(['عدد الحلقات', `${s.episodes} حلقة`]);
@@ -462,7 +480,8 @@ function RamadanView() {
                             </li>
                         );
                     })}
-                </ul>
+                    </ul>
+                </>
             ) : (
                 <div className="tv-empty">
                     <p className="tv-empty-title">لسه مفيش مسلسلات مضافة</p>
