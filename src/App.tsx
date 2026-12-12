@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { type Channel, type Day, type Entry } from './data';
 import { coverage, cairoToday, useSchedule } from './schedule';
 import { rememberTab, restoreTab, useAppUpdate } from './updates';
+import { useApkUpdate } from './version';
 import {
     addReminder,
     cancelReminder,
@@ -700,6 +701,7 @@ export function App() {
     const cov = coverage(data, now);
     const stale = !cov.covered;
     const update = useAppUpdate();
+    const apkUpdate = useApkUpdate();
     const [tab, setTab] = useState<Tab>(() => restoreTab('home') as Tab);
     const [sel, setSel] = useState(0);
     const [daySel, setDaySel] = useState(0);
@@ -1037,6 +1039,23 @@ export function App() {
                 المواعيد بتوقيت القاهرة · آخر تحديث {dayWord(data.generatedAt, now)} {clock(data.generatedAt)}
                 {sourceNote && <span className="tv-foot-note">{sourceNote}</span>}
             </footer>
+
+            {apkUpdate.latest && (
+                <div className="tv-update" role="status">
+                    <span className="tv-update-text">فيه نسخة أحدث من التطبيق</span>
+                    <button type="button" className="tv-update-btn" onClick={apkUpdate.open}>
+                        نزّل التحديث
+                    </button>
+                    <button
+                        type="button"
+                        className="tv-update-x"
+                        onClick={apkUpdate.dismiss}
+                        aria-label="إخفاء"
+                    >
+                        ✕
+                    </button>
+                </div>
+            )}
 
             {update.ready && (
                 <div className="tv-update" role="status">

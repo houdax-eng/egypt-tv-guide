@@ -721,6 +721,16 @@ html { -webkit-text-size-adjust: 100%; }
     cursor: pointer;
 }
 .tv-update-btn:disabled { opacity: 0.7; cursor: default; }
+.tv-update-x {
+    flex: 0 0 auto;
+    border: 0;
+    background: transparent;
+    color: var(--tv-dim, #8a93a6);
+    font-size: 14px;
+    line-height: 1;
+    padding: 6px 2px 6px 6px;
+    cursor: pointer;
+}
 
 /* One-line answer to a reminder tap: it says what happened, then gets out of the way. */
 .tv-note {
