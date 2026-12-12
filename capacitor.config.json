@@ -1,0 +1,8 @@
+{
+  "appId": "com.mahmoud.tvguide",
+  "appName": "قنوات مصرية",
+  "webDir": "docs",
+  "android": {
+    "allowMixedContent": false
+  }
+}

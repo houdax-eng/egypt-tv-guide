@@ -1,0 +1,22 @@
+{
+  "name": "egypt-tv-guide",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Egyptian TV schedule app: static site, PWA manifest, service worker, Android wrapper.",
+  "scripts": {
+    "build": "node build-static.mjs",
+    "android:add": "cap add android",
+    "android:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.2.0",
+    "@capacitor/core": "6.2.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.0",
+    "esbuild": "0.24.0"
+  }
+}
