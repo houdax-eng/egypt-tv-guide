@@ -720,6 +720,7 @@ export function App() {
     // The back handler runs outside React, so it reads the current screen from refs.
     const detailRef = useRef<typeof detail>(null);
     const menuRef = useRef(false);
+    const exitAt = useRef(0);
     menuRef.current = menu;
     const tabRef = useRef<Tab>(tab);
     detailRef.current = detail;
@@ -762,6 +763,87 @@ export function App() {
         };
         window.addEventListener('popstate', onPop);
         return () => window.removeEventListener('popstate', onPop);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // Android's hardware back never reaches the WebView unless something native
+    // intercepts it. Capacitor 6's core has no back handling at all, so with no
+    // listener the system back finishes the Activity: that is why the app closed from
+    // every screen even though web history had a spare entry. @capacitor/app owns the
+    // event, and when it is present the screens are driven from here instead.
+    useEffect(() => {
+        const cap = (window as unknown as {
+            Capacitor?: {
+                Plugins?: {
+                    App?: {
+                        addListener?: (name: string, cb: () => void) => unknown;
+                        exitApp?: () => Promise<unknown>;
+                    };
+                };
+            };
+        }).Capacitor;
+        const app = cap?.Plugins?.App;
+
+        const navigateBack = (): boolean => {
+            if (menuRef.current) {
+                setMenu(false);
+                return true;
+            }
+            if (detailRef.current) {
+                setDetail(null);
+                return true;
+            }
+            if (tabRef.current !== 'home') {
+                setTab('home');
+                rememberTab('home');
+                return true;
+            }
+            return false;
+        };
+
+        let lastAt = 0;
+        const back = () => {
+            const now = Date.now();
+            // The native listener and the DOM event both fire for one press.
+            if (now - lastAt < 250) return;
+            lastAt = now;
+            if (navigateBack()) {
+                exitAt.current = 0;
+                return;
+            }
+            if (now - exitAt.current < 2000) {
+                exitAt.current = 0;
+                if (app && typeof app.exitApp === 'function') {
+                    app.exitApp().catch(() => {});
+                }
+                return;
+            }
+            exitAt.current = now;
+            setNote('اضغط رجوع تاني للخروج.');
+        };
+
+        let remove: (() => void) | null = null;
+        if (app && typeof app.addListener === 'function') {
+            try {
+                const handle = app.addListener('backButton', back) as
+                    | { remove?: () => void; then?: (cb: (h: { remove?: () => void }) => void) => unknown }
+                    | undefined;
+                if (handle && typeof handle.then === 'function') {
+                    handle.then((h) => {
+                        if (h && typeof h.remove === 'function') remove = () => h.remove!();
+                    });
+                } else if (handle && typeof handle.remove === 'function') {
+                    remove = () => handle.remove!();
+                }
+            } catch {
+                /* the document event below still fires once a listener exists */
+            }
+        }
+        document.addEventListener('backbutton', back);
+        return () => {
+            document.removeEventListener('backbutton', back);
+            if (remove) remove();
+        };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
