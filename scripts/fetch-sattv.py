@@ -13,7 +13,7 @@ page itself makes.
 A failed or empty fetch exits non-zero and leaves the previous scripts/sattv.json in
 place, so the feed keeps the last good Sat.tv grid instead of losing it.
 
-Output shape is documented in sattv-merge.py.
+Output shape is documented in sattv_merge.py.
 """
 import argparse
 import json
