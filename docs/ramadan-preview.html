@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>NowOn — تصميمات بوستر رمضان</title>
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#0b0e13" />
+<style>
+  :root {
+    --bg: #0b0e13;
+    --card: #151a22;
+    --line: #262e3a;
+    --ink: #eef2f7;
+    --muted: #94a2b3;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "SF Arabic", "Geeza Pro", "Segoe UI", "Noto Naskh Arabic", "Noto Sans Arabic", Tahoma, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: 22px 14px calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  header { margin-bottom: 18px; }
+  h1 { margin: 0 0 6px; font-size: 19px; font-weight: 700; }
+  header p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
+  figure { margin: 0; display: grid; gap: 8px; }
+  figcaption {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  figcaption b {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--card);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>تصميمات بوستر رمضان</h1>
+    <p>أربع نسخ لنفس البوستر، كل واحدة بالحجم الكامل. الصفحة للعرض بس.</p>
+  </header>
+  <ul>
+    <li>
+      <figure>
+        <figcaption><b>أ</b> فحمي</figcaption>
+        <img src="./preview/a.jpg" alt="تصميم أ — فحمي" width="1080" height="1080" />
+      </figure>
+    </li>
+    <li>
+      <figure>
+        <figcaption><b>ب</b> أحمر</figcaption>
+        <img src="./preview/b.jpg" alt="تصميم ب — أحمر" width="1080" height="1080" loading="lazy" />
+      </figure>
+    </li>
+    <li>
+      <figure>
+        <figcaption><b>ج</b> أبيض</figcaption>
+        <img src="./preview/c.jpg" alt="تصميم ج — أبيض" width="1080" height="1080" loading="lazy" />
+      </figure>
+    </li>
+    <li>
+      <figure>
+        <figcaption><b>د</b> فحمي بشرطة حمرا</figcaption>
+        <img src="./preview/d.jpg" alt="تصميم د — فحمي بشرطة حمرا" width="1080" height="1080" loading="lazy" />
+      </figure>
+    </li>
+  </ul>
+</div>
+</body>
+</html>

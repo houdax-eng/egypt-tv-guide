@@ -39,6 +39,8 @@ for (const f of ['index.html', 'manifest.webmanifest', 'sw.js']) {
 }
 await cp(resolve(HERE, 'site', 'icons'), resolve(DOCS, 'icons'), { recursive: true });
 await cp(resolve(HERE, 'site', 'ramadan'), resolve(DOCS, 'ramadan'), { recursive: true });
+await cp(resolve(HERE, 'site', 'preview'), resolve(DOCS, 'preview'), { recursive: true });
+await cp(resolve(HERE, 'site', 'ramadan-preview.html'), resolve(DOCS, 'ramadan-preview.html'));
 
 const files = ['index.html', 'manifest.webmanifest', 'sw.js', 'app.js', 'app.css'].map((f) => resolve(DOCS, f));
 for (const f of files) {
