@@ -1,6 +1,6 @@
 /* Offline shell for the Egyptian TV guide.
    Cache-first for the shell, network-first for page loads with a cached fallback. */
-const CACHE = 'tvguide-v2';
+const CACHE = 'tvguide-v3';
 const SHELL = [
   './',
   './index.html',
