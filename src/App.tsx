@@ -91,6 +91,25 @@ type ViewChannel = {
 
 type Tab = 'home' | 'channels' | 'terrestrial' | 'ramadan' | 'favs';
 
+const AR_DATE = new Intl.DateTimeFormat('ar-EG', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'Africa/Cairo',
+});
+
+// A date a reader can take in at a glance: «السبت ١٣ ديسمبر». A raw ISO date gets
+// scrambled by bidi in an RTL line, so one never goes on screen.
+function longDate(day: string) {
+    const t = day ? +new Date(day + 'T12:00:00+02:00') : NaN;
+    if (!Number.isFinite(t)) return 'مش معروف';
+    try {
+        return AR_DATE.format(new Date(t));
+    } catch {
+        return 'مش معروف';
+    }
+}
+
 // «النهارده» / «امبارح» / the date itself, for the update line.
 function dayWord(iso: string, now: number) {
     const day = iso.slice(0, 10);
@@ -762,7 +781,7 @@ export function App() {
                     <p className="tv-stale-title">{stale ? 'الجدول مش محدّث' : 'التحديث قديم'}</p>
                     <p className="tv-stale-hint">
                         {stale
-                            ? `آخر يوم عندنا ${cov.lastDay || 'مش معروف'}، فمش بنقولك إيه شغال دلوقتي. افتح البث.`
+                            ? `آخر يوم عندنا ${longDate(cov.lastDay)}، فمش بنقولك إيه شغال دلوقتي. افتح البث.`
                             : `آخر تحديث ${dayWord(data.generatedAt, now)} الساعة ${clock(data.generatedAt)}. المواعيد ممكن تكون اتغيرت.`}
                     </p>
                     <button type="button" className="tv-stale-btn" onClick={refresh} disabled={checking}>
