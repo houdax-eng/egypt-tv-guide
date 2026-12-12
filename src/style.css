@@ -29,9 +29,20 @@ html { -webkit-text-size-adjust: 100%; }
 
 .tv-head h1 {
     margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     font-size: 20px;
     font-weight: 700;
     letter-spacing: 0;
+}
+
+.tv-mark {
+    flex: 0 0 auto;
+    display: block;
+    width: 28px;
+    height: 26px;
+    color: var(--tv-ink);
 }
 
 .tv-stamp { margin: 0; font-size: 12.5px; color: var(--tv-muted); }
@@ -114,6 +125,36 @@ html { -webkit-text-size-adjust: 100%; }
 }
 
 .tv-view { display: block; }
+
+.tv-detail-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.tv-back {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid var(--tv-line);
+    border-radius: 12px;
+    background: var(--tv-card);
+    color: var(--tv-ink);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.tv-back:active { transform: scale(0.96); }
+
+.tv-detail-title {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.3;
+}
 
 .tv-hero {
     background: var(--tv-card);

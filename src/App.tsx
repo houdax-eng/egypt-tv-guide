@@ -309,6 +309,26 @@ function ChannelView({
     );
 }
 
+function DetailHead({ title, onBack }: { title: string; onBack: () => void }) {
+    return (
+        <div className="tv-detail-head">
+            <button type="button" className="tv-back" onClick={onBack} aria-label="رجوع">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+                    <path
+                        d="M9 5l7 7-7 7"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                    />
+                </svg>
+            </button>
+            <span className="tv-detail-title">{title}</span>
+        </div>
+    );
+}
+
 function NowRow({
     channel,
     entry,
@@ -385,32 +405,14 @@ function HomeView({
     );
 }
 
-function TerrestrialView({
-    now,
-    liveSel,
-    onSelect,
-    reminded,
-    onRemind,
-}: {
-    now: number;
-    liveSel: string | null;
-    onSelect: (id: string | null) => void;
-    reminded: string[];
-    onRemind: (e: Entry) => void;
-}) {
-    const live = liveChannels.find((l) => l.id === liveSel) || null;
+function TerrestrialView({ onOpen }: { onOpen: (id: string) => void }) {
     return (
         <div className="tv-home">
             <p className="tv-section">بث مباشر · القنوات الأرضية</p>
             <ul className="tv-terr">
                 {liveChannels.map((l) => (
                     <li key={l.id}>
-                        <button
-                            type="button"
-                            className={l.id === liveSel ? 'tv-terr-card is-on' : 'tv-terr-card'}
-                            aria-pressed={l.id === liveSel}
-                            onClick={() => onSelect(l.id === liveSel ? null : l.id)}
-                        >
+                        <button type="button" className="tv-terr-card" onClick={() => onOpen(l.id)}>
                             {l.logo ? (
                                 <img className="tv-logo tv-terr-logo" src={l.logo} alt="" />
                             ) : (
@@ -423,22 +425,9 @@ function TerrestrialView({
                     </li>
                 ))}
             </ul>
-            {live ? (
-                <ChannelView
-                    key={live.id}
-                    channel={live}
-                    now={now}
-                    daySel={0}
-                    reminded={reminded}
-                    onRemind={onRemind}
-                    fav={false}
-                    onFav={() => {}}
-                />
-            ) : (
-                <p className="tv-terr-hint">
-                    اختار قناة عشان تفتح البث. القنوات الأرضية مش بتعرض جدول موثوق، فالبث هو اللي يقولك إيه اللي شغال.
-                </p>
-            )}
+            <p className="tv-terr-hint">
+                اختار قناة عشان تفتح البث. القنوات الأرضية مش بتعرض جدول موثوق، فالبث هو اللي يقولك إيه اللي شغال.
+            </p>
         </div>
     );
 }
@@ -563,12 +552,45 @@ export function App() {
     const now = useNow();
     const [tab, setTab] = useState<Tab>('home');
     const [sel, setSel] = useState(0);
-    const [liveSel, setLiveSel] = useState<string | null>(null);
     const [daySel, setDaySel] = useState(0);
     const [q, setQ] = useState('');
     const [country, setCountry] = useState('الكل');
     const [favs, setFavs] = useState<number[]>(loadFavs);
     const channel = channels[sel] || channels[0];
+    const [detail, setDetail] = useState<
+        { kind: 'channel'; index: number } | { kind: 'live'; id: string } | null
+    >(null);
+    const pushed = useRef(false);
+
+    // Android hardware back pops history; that same pop closes the detail screen.
+    useEffect(() => {
+        const onPop = () => {
+            pushed.current = false;
+            setDetail(null);
+        };
+        window.addEventListener('popstate', onPop);
+        return () => window.removeEventListener('popstate', onPop);
+    }, []);
+
+    const openDetail = (d: { kind: 'channel'; index: number } | { kind: 'live'; id: string }) => {
+        setDetail(d);
+        if (!pushed.current) {
+            pushed.current = true;
+            try {
+                window.history.pushState({ tvDetail: 1 }, '');
+            } catch {
+                pushed.current = false;
+            }
+        }
+    };
+
+    const closeDetail = () => {
+        if (pushed.current) {
+            window.history.back();
+            return;
+        }
+        setDetail(null);
+    };
 
     useEffect(() => {
         try {
@@ -579,6 +601,17 @@ export function App() {
     }, [favs]);
 
     const changeTab = (t: Tab) => {
+        if (detail) {
+            setDetail(null);
+            if (pushed.current) {
+                pushed.current = false;
+                try {
+                    window.history.back();
+                } catch {
+                    /* no history entry to pop */
+                }
+            }
+        }
         setTab(t);
         try {
             window.scrollTo({ top: 0 });
@@ -594,6 +627,7 @@ export function App() {
         setSel(i);
         setDaySel(0);
         setTab('channels');
+        openDetail({ kind: 'channel', index: i });
     };
 
     const countries = ['الكل', ...Array.from(new Set(channels.map((c) => c.country))).filter(Boolean)];
@@ -623,16 +657,64 @@ export function App() {
         );
     };
 
+    const liveOpen =
+        detail?.kind === 'live' ? liveChannels.find((l) => l.id === detail.id) || null : null;
+
     return (
         <div className="tv-app">
             <header className="tv-head">
-                <h1>NowOn</h1>
+                <h1>
+                    <svg className="tv-mark" viewBox="142 150 228 212" aria-hidden="true" focusable="false">
+                        <mask id="nowon-ring-gap" maskUnits="userSpaceOnUse" x="142" y="150" width="228" height="212">
+                            <rect x="142" y="150" width="228" height="212" fill="#fff" />
+                            <circle cx="256" cy="256" r="60" fill="#000" />
+                        </mask>
+                        <g mask="url(#nowon-ring-gap)" fill="currentColor">
+                            <rect x="142" y="150" width="40" height="212" />
+                            <rect x="330" y="150" width="40" height="212" />
+                            <polygon points="142,150 188,150 366,362 320,362" />
+                        </g>
+                        <circle cx="256" cy="256" r="50" fill="none" stroke="#ff3b30" strokeWidth="20" />
+                    </svg>
+                    <span>NowOn</span>
+                </h1>
                 <p className="tv-stamp">{clock(FETCHED_AT)}</p>
             </header>
 
             {tab === 'home' && <HomeView now={now} favs={favs} onOpen={openChannel} />}
 
-            {tab === 'channels' && (
+            {tab === 'channels' && detail?.kind === 'channel' && (
+                <>
+                    <DetailHead title={channel.name} onBack={closeDetail} />
+
+                    <nav className="tv-days" aria-label="الأيام">
+                        {['النهارده', 'بكرة', 'بعده'].map((label, i) => (
+                            <button
+                                key={label}
+                                type="button"
+                                className={i === daySel ? 'tv-daytab is-on' : 'tv-daytab'}
+                                aria-pressed={i === daySel}
+                                onClick={() => setDaySel(i)}
+                            >
+                                {label}
+                            </button>
+                        ))}
+                    </nav>
+
+                    <ChannelView
+                        key={channel.id}
+                        channel={channel}
+                        now={now}
+                        daySel={daySel}
+                        reminded={reminders.map((r) => r.iso)}
+                        onRemind={toggleReminder}
+                        fav={favs.includes(channel.id)}
+                        onFav={() => toggleFav(channel.id)}
+                    />
+                </>
+            )}
+
+            {tab === 'channels' && detail?.kind !== 'channel' && (
                 <>
                     <div className="tv-search">
                         <input
@@ -666,12 +748,7 @@ export function App() {
                         <ul className="tv-picker-list">
                             {results.map(({ c, i, hit }) => (
                                 <li key={c.id}>
-                                    <button
-                                        type="button"
-                                        className={i === sel ? 'tv-pick is-on' : 'tv-pick'}
-                                        aria-pressed={i === sel}
-                                        onClick={() => setSel(i)}
-                                    >
+                                    <button type="button" className="tv-pick" onClick={() => openChannel(i)}>
                                         {c.logo ? <img className="tv-logo" src={c.logo} alt="" /> : null}
                                         <span className="tv-pick-name">
                                             {c.name}
@@ -689,42 +766,27 @@ export function App() {
                             ))}
                         </ul>
                     </div>
+                </>
+            )}
 
-                    <nav className="tv-days" aria-label="الأيام">
-                        {['النهارده', 'بكرة', 'بعده'].map((label, i) => (
-                            <button
-                                key={label}
-                                type="button"
-                                className={i === daySel ? 'tv-daytab is-on' : 'tv-daytab'}
-                                aria-pressed={i === daySel}
-                                onClick={() => setDaySel(i)}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </nav>
-
+            {tab === 'terrestrial' && liveOpen && (
+                <>
+                    <DetailHead title={liveOpen.name} onBack={closeDetail} />
                     <ChannelView
-                        key={channel.id}
-                        channel={channel}
+                        key={liveOpen.id}
+                        channel={liveOpen}
                         now={now}
-                        daySel={daySel}
+                        daySel={0}
                         reminded={reminders.map((r) => r.iso)}
                         onRemind={toggleReminder}
-                        fav={favs.includes(channel.id)}
-                        onFav={() => toggleFav(channel.id)}
+                        fav={false}
+                        onFav={() => {}}
                     />
                 </>
             )}
 
-            {tab === 'terrestrial' && (
-                <TerrestrialView
-                    now={now}
-                    liveSel={liveSel}
-                    onSelect={setLiveSel}
-                    reminded={reminders.map((r) => r.iso)}
-                    onRemind={toggleReminder}
-                />
+            {tab === 'terrestrial' && !liveOpen && (
+                <TerrestrialView onOpen={(id) => openDetail({ kind: 'live', id })} />
             )}
 
             {tab === 'ramadan' && <RamadanView />}
