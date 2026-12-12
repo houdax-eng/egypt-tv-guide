@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { type Channel, type Day, type Entry } from './data';
 import { coverage, cairoToday, useSchedule } from './schedule';
 import { rememberTab, restoreTab, useAppUpdate } from './updates';
-import { useApkUpdate } from './version';
+import { useApkUpdate, checkLatest, openDownload, openUrl } from './version';
+import { MENU } from './menu';
 import {
     addReminder,
     cancelReminder,
@@ -708,6 +709,9 @@ export function App() {
     const [q, setQ] = useState('');
     const [country, setCountry] = useState('الكل');
     const [favs, setFavs] = useState<number[]>(loadFavs);
+    const [menu, setMenu] = useState(false);
+    const [menuItem, setMenuItem] = useState<'about' | 'who' | null>(null);
+    const [menuUpdate, setMenuUpdate] = useState<'idle' | 'checking' | 'latest' | 'newer' | 'unknown'>('idle');
     const channel = channels[sel] || channels[0];
     const [detail, setDetail] = useState<
         { kind: 'channel'; index: number } | { kind: 'live'; id: string } | { kind: 'series'; id: string } | null
@@ -715,6 +719,8 @@ export function App() {
     const pushed = useRef(false);
     // The back handler runs outside React, so it reads the current screen from refs.
     const detailRef = useRef<typeof detail>(null);
+    const menuRef = useRef(false);
+    menuRef.current = menu;
     const tabRef = useRef<Tab>(tab);
     detailRef.current = detail;
     tabRef.current = tab;
@@ -734,6 +740,11 @@ export function App() {
         keepSpare();
         const onPop = () => {
             pushed.current = false;
+            if (menuRef.current) {
+                setMenu(false);
+                keepSpare();
+                return;
+            }
             if (detailRef.current) {
                 setDetail(null);
                 keepSpare();
@@ -878,7 +889,24 @@ export function App() {
                     </svg>
                     <span>NowOn</span>
                 </h1>
-                <p className="tv-stamp">{clock(data.generatedAt)}</p>
+                <div className="tv-head-end">
+                    <p className="tv-stamp">{clock(data.generatedAt)}</p>
+                    <button
+                        type="button"
+                        className="tv-burger"
+                        aria-label={MENU.title}
+                        aria-expanded={menu}
+                        onClick={() => {
+                            setMenu(true);
+                            setMenuItem(null);
+                            setMenuUpdate('idle');
+                        }}
+                    >
+                        <span />
+                        <span />
+                        <span />
+                    </button>
+                </div>
             </header>
 
             {note && (
@@ -1068,6 +1096,86 @@ export function App() {
                     >
                         {update.applying ? 'بيتحدّث…' : 'تحديث'}
                     </button>
+                </div>
+            )}
+
+            {menu && (
+                <div className="tv-menu-wrap" role="dialog" aria-modal="true" aria-label={MENU.title}>
+                    <button
+                        type="button"
+                        className="tv-menu-scrim"
+                        aria-label="إغلاق"
+                        onClick={() => setMenu(false)}
+                    />
+                    <div className="tv-menu">
+                        <div className="tv-menu-top">
+                            <span>{MENU.title}</span>
+                            <button
+                                type="button"
+                                className="tv-menu-x"
+                                aria-label="إغلاق"
+                                onClick={() => setMenu(false)}
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        <button
+                            type="button"
+                            className="tv-menu-row"
+                            aria-expanded={menuItem === 'about'}
+                            onClick={() => setMenuItem(menuItem === 'about' ? null : 'about')}
+                        >
+                            {MENU.about.title}
+                        </button>
+                        {menuItem === 'about' && <p className="tv-menu-body">{MENU.about.body}</p>}
+
+                        <button
+                            type="button"
+                            className="tv-menu-row"
+                            aria-expanded={menuItem === 'who'}
+                            onClick={() => setMenuItem(menuItem === 'who' ? null : 'who')}
+                        >
+                            {MENU.who.title}
+                        </button>
+                        {menuItem === 'who' && <p className="tv-menu-body">{MENU.who.body}</p>}
+
+                        <button
+                            type="button"
+                            className="tv-menu-row"
+                            onClick={() => {
+                                openUrl(MENU.contact.url);
+                                setMenu(false);
+                            }}
+                        >
+                            {MENU.contact.title}
+                        </button>
+
+                        <button
+                            type="button"
+                            className="tv-menu-row"
+                            disabled={menuUpdate === 'checking'}
+                            onClick={() => {
+                                if (menuUpdate === 'newer') {
+                                    setMenu(false);
+                                    openDownload();
+                                    return;
+                                }
+                                if (update.ready) {
+                                    setMenu(false);
+                                    update.apply();
+                                    return;
+                                }
+                                setMenuUpdate('checking');
+                                checkLatest().then((state) => setMenuUpdate(state));
+                            }}
+                        >
+                            {MENU.update.title}
+                            {menuUpdate === 'checking' && <span className="tv-menu-hint">{MENU.update.checking}</span>}
+                            {menuUpdate === 'latest' && <span className="tv-menu-hint">{MENU.update.latest}</span>}
+                            {menuUpdate === 'newer' && <span className="tv-menu-hint">{MENU.update.newer}</span>}
+                        </button>
+                    </div>
                 </div>
             )}
 
