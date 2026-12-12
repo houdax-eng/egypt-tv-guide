@@ -181,12 +181,13 @@ def fetch_live(days):
             date = (today + timedelta(days=i)).isoformat()
             args = [date, ENDPOINT, LINEUP[0], LINEUP[1], names]
             got = page.evaluate(ROWS_JS, args)
-            if got.get('status') != 200:
-                # Cloudflare starts refusing after a couple of quick requests from the
-                # same address (a GitHub runner got two days, then 403), so back off
-                # once and ask again before giving up.
-                print(date, 'got HTTP %s, waiting 45s before one retry' % got.get('status'))
-                page.wait_for_timeout(45000)
+            for wait_s in (45, 90, 180):
+                if got.get('status') == 200:
+                    break
+                # Cloudflare refuses roughly every other request from a runner and
+                # clears on a retry, so back off and ask again before giving up.
+                print(date, 'got HTTP %s, waiting %ds before retrying' % (got.get('status'), wait_s))
+                page.wait_for_timeout(wait_s * 1000)
                 got = page.evaluate(ROWS_JS, args)
             if got.get('status') != 200:
                 browser.close()
