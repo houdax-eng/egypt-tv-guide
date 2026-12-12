@@ -709,15 +709,45 @@ export function App() {
         { kind: 'channel'; index: number } | { kind: 'live'; id: string } | { kind: 'series'; id: string } | null
     >(null);
     const pushed = useRef(false);
+    // The back handler runs outside React, so it reads the current screen from refs.
+    const detailRef = useRef<typeof detail>(null);
+    const tabRef = useRef<Tab>(tab);
+    detailRef.current = detail;
+    tabRef.current = tab;
 
-    // Android hardware back pops history; that same pop closes the detail screen.
+    // Keep exactly one spare history entry, so back always has somewhere to go inside
+    // the app before the phone is allowed to close it.
+    const keepSpare = () => {
+        try {
+            window.history.pushState({ nowon: 1 }, '');
+            pushed.current = true;
+        } catch {
+            pushed.current = false;
+        }
+    };
+
     useEffect(() => {
+        keepSpare();
         const onPop = () => {
             pushed.current = false;
-            setDetail(null);
+            if (detailRef.current) {
+                setDetail(null);
+                keepSpare();
+                return;
+            }
+            if (tabRef.current !== 'home') {
+                setTab('home');
+                rememberTab('home');
+                keepSpare();
+                return;
+            }
+            // At the home screen there is nothing left to go back to: say so, and let the
+            // next back leave the app, which is what a phone is expected to do there.
+            setNote('اضغط رجوع تاني للخروج.');
         };
         window.addEventListener('popstate', onPop);
         return () => window.removeEventListener('popstate', onPop);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const openDetail = (d: { kind: 'channel'; index: number } | { kind: 'live'; id: string } | { kind: 'series'; id: string }) => {
@@ -727,14 +757,7 @@ export function App() {
         } catch {
             /* older WebViews */
         }
-        if (!pushed.current) {
-            pushed.current = true;
-            try {
-                window.history.pushState({ tvDetail: 1 }, '');
-            } catch {
-                pushed.current = false;
-            }
-        }
+        if (!pushed.current) keepSpare();
     };
 
     const closeDetail = () => {
@@ -754,17 +777,7 @@ export function App() {
     }, [favs]);
 
     const changeTab = (t: Tab) => {
-        if (detail) {
-            setDetail(null);
-            if (pushed.current) {
-                pushed.current = false;
-                try {
-                    window.history.back();
-                } catch {
-                    /* no history entry to pop */
-                }
-            }
-        }
+        if (detail) setDetail(null);
         setTab(t);
         rememberTab(t);
         try {
