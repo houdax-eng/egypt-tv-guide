@@ -27,7 +27,10 @@ const RETRY_AFTER_MS = 15 * 60 * 1000;
 export function feedUrl(): string {
     try {
         const q = new URLSearchParams(window.location.search).get('schedule');
-        if (q && q.startsWith('/') && !q.startsWith('//')) return q;
+        // Same origin only, resolved against this page's own directory.
+        if (q && q.startsWith('/') && !q.startsWith('//')) {
+            return new URL(q.replace(/^\/+/, ''), window.location.href).toString();
+        }
     } catch {
         /* no location */
     }
