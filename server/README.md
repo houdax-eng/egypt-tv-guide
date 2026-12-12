@@ -80,7 +80,7 @@ not an option.
 
 ## Known limits
 
-- The cron runs every minute, so a reminder can land up to a minute late.
+- The cron runs every two minutes to stay within the free KV list quota, so a reminder can land up to about two minutes late.
 - A reminder is dropped once it is half an hour past its start.
 - Every push must show a notification; a silent one is not allowed, and three of them
   make the phone drop the subscription.

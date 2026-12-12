@@ -16,4 +16,4 @@ VAPID_PUBLIC_KEY = "REPLACE_WITH_PUBLIC_KEY"
 APP_ORIGIN = "https://houdax-eng.github.io"
 
 [triggers]
-crons = ["* * * * *"]
+crons = ["*/2 * * * *"]
