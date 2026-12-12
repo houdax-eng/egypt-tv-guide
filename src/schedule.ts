@@ -115,6 +115,7 @@ export function useSchedule() {
         const ctrl = new AbortController();
         const timer = window.setTimeout(() => ctrl.abort(), TIMEOUT_MS);
         setChecking(true);
+        dbg({ effect: true, url: feedUrl(), online: navigator.onLine });
         fetchFeed(ctrl.signal)
             .then((feed) => {
                 dbg({ feed: !!feed, alive, channels: feed && feed.channels ? feed.channels.length : 0 });
