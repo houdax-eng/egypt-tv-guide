@@ -87,10 +87,13 @@ async function fetchFeed(signal: AbortSignal): Promise<Feed | null> {
     return (await res.json()) as Feed;
 }
 
-const newer = (a: string, b: string) => {
+// A feed that is at least as new as what is on screen wins; an older one never replaces it.
+const atLeastAsNew = (a: string, b: string) => {
     const ta = +new Date(a);
     const tb = +new Date(b);
-    return Number.isFinite(ta) && Number.isFinite(tb) && ta > tb;
+    if (!Number.isFinite(ta)) return false;
+    if (!Number.isFinite(tb)) return true;
+    return ta >= tb;
 };
 
 export function useSchedule() {
@@ -108,9 +111,11 @@ export function useSchedule() {
                 if (!alive || !feed) return;
                 const next = merge(feed);
                 if (!next) return;
-                // Keep whatever is already on screen when the feed is not newer than it.
-                setData((prev) => (newer(next.generatedAt, prev.generatedAt) ? next : prev));
-                if (newer(next.generatedAt, readCache()?.generatedAt || '')) writeCache(feed);
+                // Keep whatever is already on screen when the feed is older than it.
+                setData((prev) => (atLeastAsNew(next.generatedAt, prev.generatedAt) ? next : prev));
+                // Cache it even when it matches the bundle: that cache is what the next
+                // launch reads when the phone has no network.
+                if (atLeastAsNew(next.generatedAt, bundled.generatedAt)) writeCache(feed);
             })
             .catch(() => {
                 // Offline, blocked, or slow: the cached or bundled grid stays on screen.
