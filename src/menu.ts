@@ -12,7 +12,7 @@ export const MENU = {
     },
     contact: {
         title: 'تواصل مع المطور',
-        url: 'https://t.me/instinct_telegram_bot',
+        url: 'https://t.me/MahmoudAhmed146',
     },
     update: {
         title: 'تحديث',
