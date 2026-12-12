@@ -658,3 +658,33 @@ html { -webkit-text-size-adjust: 100%; }
     cursor: pointer;
 }
 .tv-star.is-on { color: #f0c419; border-color: rgba(240, 196, 25, 0.45); }
+
+/* Honest state bar: shown when the grid does not reach today (hard) or when what we
+   hold is more than half a day old (soft). It sits under the header, above the tab
+   content, and never covers the tab bar. */
+.tv-stale {
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--tv-line);
+    border-radius: 12px;
+    background: var(--tv-card);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+}
+.tv-stale.is-hard { border-color: #5a2a2a; background: #1d1416; }
+.tv-stale-title { margin: 0; font-size: 14px; font-weight: 700; }
+.tv-stale-hint { margin: 0; flex: 1 1 200px; font-size: 12.5px; line-height: 1.5; color: var(--tv-muted); }
+.tv-stale-btn {
+    flex: 0 0 auto;
+    border: 1px solid var(--tv-line);
+    background: var(--tv-card-2);
+    color: var(--tv-ink);
+    border-radius: 9px;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+.tv-stale-btn:disabled { opacity: 0.6; cursor: default; }

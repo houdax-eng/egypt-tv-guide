@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { channels, FETCHED_AT, type Channel, type Day, type Entry } from './data';
+import { type Channel, type Day, type Entry } from './data';
+import { coverage, cairoToday, useSchedule } from './schedule';
 import { liveChannels } from './live';
 import { ramadanSeries, type RamadanSeries } from './ramadan';
 
@@ -78,10 +79,6 @@ function onAir(channel: Channel, now: number): Entry | null {
     return day.entries.find((e) => now >= startOf(e) && now < endOf(e)) || null;
 }
 
-type Reminder = { iso: string; title: string; channel: string; start: string };
-
-// A channel the view can render: a verified grid channel or a terrestrial one,
-// which carries its official stream and no trustworthy grid.
 type ViewChannel = {
     id: string | number;
     name: string;
@@ -92,6 +89,18 @@ type ViewChannel = {
 };
 
 type Tab = 'home' | 'channels' | 'terrestrial' | 'ramadan' | 'favs';
+
+// «النهارده» / «امبارح» / the date itself, for the update line.
+function dayWord(iso: string, now: number) {
+    const day = iso.slice(0, 10);
+    if (!day) return '';
+    if (day === cairoToday(now)) return 'النهارده';
+    const t = +new Date(cairoToday(now) + 'T00:00:00+02:00');
+    const d = +new Date(day + 'T00:00:00+02:00');
+    const diff = Math.round((t - d) / 86400000);
+    if (diff === 1) return 'امبارح';
+    return day;
+}
 
 const FAV_KEY = 'nowon.favs.v1';
 
@@ -105,17 +114,7 @@ function loadFavs(): number[] {
     }
 }
 
-function Row({
-    entry,
-    dim,
-    reminded,
-    onRemind,
-}: {
-    entry: Entry;
-    dim: boolean;
-    reminded: boolean;
-    onRemind: (e: Entry) => void;
-}) {
+function Row({ entry, dim }: { entry: Entry; dim: boolean }) {
     const body = (
         <>
             <span className="tv-row-time">{clock(entry.iso)}</span>
@@ -137,15 +136,6 @@ function Row({
             ) : (
                 <span className="tv-row-body">{body}</span>
             )}
-            <button
-                type="button"
-                className={reminded ? 'tv-bell is-on' : 'tv-bell'}
-                aria-pressed={reminded}
-                aria-label={reminded ? 'إلغاء التذكير' : 'ذكّرني قبل البدء'}
-                onClick={() => onRemind(entry)}
-            >
-                {reminded ? 'تم' : 'ذكّرني'}
-            </button>
         </li>
     );
 }
@@ -185,16 +175,14 @@ function ChannelView({
     channel,
     now,
     daySel,
-    reminded,
-    onRemind,
+    stale,
     fav,
     onFav,
 }: {
     channel: ViewChannel;
     now: number;
     daySel: number;
-    reminded: string[];
-    onRemind: (e: Entry) => void;
+    stale: boolean;
     fav: boolean;
     onFav: () => void;
 }) {
@@ -244,6 +232,13 @@ function ChannelView({
                             <p className="tv-unknown-hint">القناة لم تنشر مواعيده بعد.</p>
                         </div>
                     )
+                ) : stale ? (
+                    <div className="tv-unknown">
+                        <p className="tv-unknown-title">الجدول مش محدّث</p>
+                        <p className="tv-unknown-hint">
+                            اللي تحت آخر جدول نعرفه، ومش بنقولك إيه اللي شغال دلوقتي. افتح البث عشان تعرف.
+                        </p>
+                    </div>
                 ) : trusted && current ? (
                     <>
                         <p className="tv-eyebrow">الآن</p>
@@ -291,16 +286,12 @@ function ChannelView({
 
             {rest.length > 0 && (
                 <div className="tv-day">
-                    <p className="tv-day-label">{!isToday ? 'برامج اليوم' : trusted ? 'بقية اليوم' : 'جدول تقريبي'}</p>
+                    <p className="tv-day-label">
+                        {stale ? 'آخر جدول معروف' : !isToday ? 'برامج اليوم' : trusted ? 'بقية اليوم' : 'جدول تقريبي'}
+                    </p>
                     <ul className="tv-list" ref={listRef}>
                         {rest.map((e) => (
-                            <Row
-                                key={e.iso + e.title}
-                                entry={e}
-                                dim={!trusted}
-                                reminded={reminded.includes(e.iso)}
-                                onRemind={onRemind}
-                            />
+                            <Row key={e.iso + e.title} entry={e} dim={!trusted || stale} />
                         ))}
                     </ul>
                 </div>
@@ -364,17 +355,23 @@ function NowRow({
 }
 
 function HomeView({
+    channels,
     now,
     favs,
+    stale,
     onOpen,
 }: {
+    channels: Channel[];
     now: number;
     favs: number[];
+    stale: boolean;
     onOpen: (i: number) => void;
 }) {
-    const rows = channels
-        .map((c, i) => ({ c, i, e: c.trust === 'low' ? null : onAir(c, now) }))
-        .filter((r) => r.e) as { c: Channel; i: number; e: Entry }[];
+    const rows = stale
+        ? []
+        : channels
+              .map((c, i) => ({ c, i, e: c.trust === 'low' ? null : onAir(c, now) }))
+              .filter((r) => r.e) as { c: Channel; i: number; e: Entry }[];
     rows.sort(
         (a, b) =>
             Number(favs.includes(b.c.id)) - Number(favs.includes(a.c.id)) || startOf(b.e) - startOf(a.e)
@@ -382,7 +379,14 @@ function HomeView({
     return (
         <div className="tv-home">
             <p className="tv-section">الآن على القنوات</p>
-            {rows.length ? (
+            {stale ? (
+                <div className="tv-empty">
+                    <p className="tv-empty-title">مفيش جدول محدّث</p>
+                    <p className="tv-empty-hint">
+                        مش بنعرض «الآن» على جدول قديم. افتح تبويب القنوات تشوف آخر جدول نعرفه، أو البث عشان تعرف اللي شغال.
+                    </p>
+                </div>
+            ) : rows.length ? (
                 <ul className="tv-now-list">
                     {rows.map((r) => (
                         <NowRow
@@ -525,10 +529,12 @@ function SeriesView({ series }: { series: RamadanSeries }) {
 }
 
 function FavsView({
+    channels,
     now,
     favs,
     onOpen,
 }: {
+    channels: Channel[];
     now: number;
     favs: number[];
     onOpen: (i: number) => void;
@@ -616,6 +622,10 @@ function TabBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
 
 export function App() {
     const now = useNow();
+    const { data, checking, refresh } = useSchedule();
+    const channels = data.channels;
+    const cov = coverage(data, now);
+    const stale = !cov.covered;
     const [tab, setTab] = useState<Tab>('home');
     const [sel, setSel] = useState(0);
     const [daySel, setDaySel] = useState(0);
@@ -716,17 +726,7 @@ export function App() {
         })
         .filter(Boolean) as { c: Channel; i: number; hit: Entry | null }[];
 
-    // Reminders are collected here and nowhere else. This is the hook point for
-    // delivery: replace the body with the call that sends the reminder (Telegram),
-    // keeping the same shape { iso, title, channel, start }.
-    const [reminders, setReminders] = useState<Reminder[]>([]);
-    const toggleReminder = (e: Entry) => {
-        setReminders((prev) =>
-            prev.some((r) => r.iso === e.iso)
-                ? prev.filter((r) => r.iso !== e.iso)
-                : [...prev, { iso: e.iso, title: e.title, channel: channel.name, start: e.iso }]
-        );
-    };
+    const sourceNote = data.source === 'network' ? '' : data.source === 'cache' ? ' · من الذاكرة' : ' · نسخة التطبيق';
 
     const liveOpen =
         detail?.kind === 'live' ? liveChannels.find((l) => l.id === detail.id) || null : null;
@@ -751,10 +751,24 @@ export function App() {
                     </svg>
                     <span>NowOn</span>
                 </h1>
-                <p className="tv-stamp">{clock(FETCHED_AT)}</p>
+                <p className="tv-stamp">{clock(data.generatedAt)}</p>
             </header>
 
-            {tab === 'home' && <HomeView now={now} favs={favs} onOpen={openChannel} />}
+            {(stale || cov.softOld) && (
+                <div className={stale ? 'tv-stale is-hard' : 'tv-stale'} role="status">
+                    <p className="tv-stale-title">{stale ? 'الجدول مش محدّث' : 'التحديث قديم'}</p>
+                    <p className="tv-stale-hint">
+                        {stale
+                            ? `آخر يوم عندنا ${cov.lastDay || 'مش معروف'}، فمش بنقولك إيه شغال دلوقتي. افتح البث.`
+                            : `آخر تحديث ${dayWord(data.generatedAt, now)} الساعة ${clock(data.generatedAt)}. المواعيد ممكن تكون اتغيرت.`}
+                    </p>
+                    <button type="button" className="tv-stale-btn" onClick={refresh} disabled={checking}>
+                        {checking ? 'بيحدّث…' : 'حدّث'}
+                    </button>
+                </div>
+            )}
+
+            {tab === 'home' && <HomeView channels={channels} now={now} favs={favs} stale={stale} onOpen={openChannel} />}
 
             {tab === 'channels' && detail?.kind === 'channel' && (
                 <>
@@ -779,8 +793,7 @@ export function App() {
                         channel={channel}
                         now={now}
                         daySel={daySel}
-                        reminded={reminders.map((r) => r.iso)}
-                        onRemind={toggleReminder}
+                        stale={stale}
                         fav={favs.includes(channel.id)}
                         onFav={() => toggleFav(channel.id)}
                     />
@@ -850,8 +863,7 @@ export function App() {
                         channel={liveOpen}
                         now={now}
                         daySel={0}
-                        reminded={reminders.map((r) => r.iso)}
-                        onRemind={toggleReminder}
+                        stale={stale}
                         fav={false}
                         onFav={() => {}}
                     />
@@ -873,11 +885,11 @@ export function App() {
                 <RamadanView onOpen={(id) => openDetail({ kind: 'series', id })} />
             )}
 
-            {tab === 'favs' && <FavsView now={now} favs={favs} onOpen={openChannel} />}
+            {tab === 'favs' && <FavsView channels={channels} now={now} favs={favs} onOpen={openChannel} />}
 
             <footer className="tv-foot">
-                المواعيد بتوقيت القاهرة · تحديث {clock(FETCHED_AT)}
-                {reminders.length > 0 && <span className="tv-foot-note"> · التذكيرات غير مفعّلة بعد</span>}
+                المواعيد بتوقيت القاهرة · آخر تحديث {dayWord(data.generatedAt, now)} {clock(data.generatedAt)}
+                {sourceNote && <span className="tv-foot-note">{sourceNote}</span>}
             </footer>
 
             <TabBar tab={tab} onTab={changeTab} />
