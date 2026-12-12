@@ -1,6 +1,6 @@
 /* Offline shell for the Egyptian TV guide.
    Cache-first for the shell, network-first for page loads with a cached fallback. */
-const CACHE = 'tvguide-v5';
+const CACHE = 'tvguide-v6';
 const SHELL = [
   './',
   './index.html',
@@ -45,7 +45,9 @@ self.addEventListener('fetch', (event) => {
 
   if (networkFirst) {
     event.respondWith(
-      fetch(req)
+      // cache: 'reload' so a freshly deployed build is picked up on the next open
+      // instead of after the host's ten-minute asset cache expires.
+      fetch(req, { cache: 'reload' })
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();

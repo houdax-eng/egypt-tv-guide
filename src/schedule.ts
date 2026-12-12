@@ -60,15 +60,6 @@ function merge(feed: Feed): ScheduleData | null {
     return { channels, generatedAt, source: 'network' };
 }
 
-function dbg(info: Record<string, unknown>) {
-    try {
-        const w = window as unknown as { __nowonFeed?: Record<string, unknown> };
-        w.__nowonFeed = { ...(w.__nowonFeed || {}), ...info };
-    } catch {
-        /* diagnostics only */
-    }
-}
-
 const bundled: ScheduleData = { channels: bundledChannels, generatedAt: BUNDLED_AT, source: 'bundled' };
 
 export function readCache(): ScheduleData | null {
@@ -115,13 +106,10 @@ export function useSchedule() {
         const ctrl = new AbortController();
         const timer = window.setTimeout(() => ctrl.abort(), TIMEOUT_MS);
         setChecking(true);
-        dbg({ effect: true, url: feedUrl(), online: navigator.onLine });
         fetchFeed(ctrl.signal)
             .then((feed) => {
-                dbg({ feed: !!feed, alive, channels: feed && feed.channels ? feed.channels.length : 0 });
                 if (!alive || !feed) return;
                 const next = merge(feed);
-                dbg({ merged: next ? next.channels.length : 0, at: next && next.generatedAt });
                 if (!next) return;
                 // Keep whatever is already on screen when the feed is older than it.
                 setData((prev) => (atLeastAsNew(next.generatedAt, prev.generatedAt) ? next : prev));
@@ -129,8 +117,7 @@ export function useSchedule() {
                 // launch reads when the phone has no network.
                 if (atLeastAsNew(next.generatedAt, bundled.generatedAt)) writeCache(feed);
             })
-            .catch((e) => {
-                dbg({ error: String(e) });
+            .catch(() => {
                 // Offline, blocked, or slow: the cached or bundled grid stays on screen.
             })
             .finally(() => {
