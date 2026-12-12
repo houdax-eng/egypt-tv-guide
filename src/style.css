@@ -407,3 +407,46 @@ html { -webkit-text-size-adjust: 100%; }
     max-width: 45%;
 }
 
+
+
+/* Terrestrial strip: stream first, no verified grid */
+.tv-live { margin: 0 0 14px; }
+.tv-live-head { margin: 0 0 8px; font-size: 12.5px; color: var(--tv-muted); }
+.tv-live-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.tv-live-list::-webkit-scrollbar { display: none; }
+.tv-live-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 86px;
+    padding: 10px 6px;
+    border: 1px solid var(--tv-line);
+    border-radius: 12px;
+    background: var(--tv-card);
+    color: var(--tv-ink);
+    font: inherit;
+    cursor: pointer;
+}
+.tv-live-card.is-on { border-color: var(--tv-accent); background: var(--tv-card-2); }
+.tv-live-logo { height: 26px; width: auto; max-width: 72px; object-fit: contain; }
+.tv-live-glyph {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgba(46, 163, 122, 0.16);
+    color: var(--tv-accent);
+    font-size: 11px;
+}
+.tv-live-name { font-size: 11.5px; line-height: 1.25; text-align: center; color: var(--tv-muted); }
+.tv-live-card.is-on .tv-live-name { color: var(--tv-ink); }

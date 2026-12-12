@@ -1,5 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { channels, FETCHED_AT, type Channel, type Day, type Entry } from './data';
+import { liveChannels } from './live';
+
+// A channel the view can render: either one of the verified grid channels or one
+// of the terrestrial channels, which carry no trustworthy grid.
+type ViewChannel = {
+    id: string | number;
+    name: string;
+    logo: string;
+    trust: string;
+    stream: string;
+    days: Day[];
+};
 
 function clock(iso: string) {
     const h = Number(iso.slice(11, 13));
@@ -145,7 +157,7 @@ function ChannelView({
     reminded,
     onRemind,
 }: {
-    channel: Channel;
+    channel: ViewChannel;
     now: number;
     daySel: number;
     reminded: string[];
@@ -221,10 +233,17 @@ function ChannelView({
                             {next ? `التالي الساعة ${clock(next.iso)}` : 'شاهد البث لتعرف ما يُعرض الآن.'}
                         </p>
                     </div>
+                ) : !channel.days.length ? (
+                    <div className="tv-unknown">
+                        <p className="tv-unknown-title">بث مباشر</p>
+                        <p className="tv-unknown-hint">القناة لا تنشر جدول برامج، فشاهد البث لتعرف ما يُعرض الآن.</p>
+                    </div>
                 ) : (
                     <div className="tv-unknown">
-                        <p className="tv-unknown-title">لا يوجد جدول موثوق لهذه القناة</p>
-                        <p className="tv-unknown-hint">القناة لا تنشر مواعيد دقيقة، فشاهد البث لتعرف ما يُعرض الآن.</p>
+                        <p className="tv-unknown-title">جدول غير مؤكد</p>
+                        <p className="tv-unknown-hint">
+                            القناة لا تنشر مواعيد دقيقة. الجدول تحت من دليل خارجي وقد لا يطابق البث.
+                        </p>
                     </div>
                 )}
 
@@ -262,7 +281,9 @@ export function App() {
     const [daySel, setDaySel] = useState(0);
     const [q, setQ] = useState('');
     const [country, setCountry] = useState('الكل');
-    const channel = channels[sel] || channels[0];
+    const [liveSel, setLiveSel] = useState<string | null>(null);
+    const live = liveSel ? liveChannels.find((l) => l.id === liveSel) || null : null;
+    const channel: ViewChannel = live || channels[sel] || channels[0];
 
     const countries = ['الكل', ...Array.from(new Set(channels.map((c) => c.country))).filter(Boolean)];
     const nq = norm(q);
@@ -297,6 +318,31 @@ export function App() {
                     <h1>NowOn</h1>
                     <p className="tv-stamp">{clock(FETCHED_AT)}</p>
                 </header>
+
+                <section className="tv-live" aria-label="بث مباشر">
+                    <p className="tv-live-head">بث مباشر · القنوات الأرضية</p>
+                    <ul className="tv-live-list">
+                        {liveChannels.map((l) => (
+                            <li key={l.id}>
+                                <button
+                                    type="button"
+                                    className={l.id === liveSel ? 'tv-live-card is-on' : 'tv-live-card'}
+                                    aria-pressed={l.id === liveSel}
+                                    onClick={() => setLiveSel(l.id === liveSel ? null : l.id)}
+                                >
+                                    {l.logo ? (
+                                        <img className="tv-logo tv-live-logo" src={l.logo} alt="" />
+                                    ) : (
+                                        <span className="tv-live-glyph" aria-hidden="true">
+                                            ▶
+                                        </span>
+                                    )}
+                                    <span className="tv-live-name">{l.name}</span>
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
 
                 <div className="tv-search">
                     <input
@@ -334,7 +380,10 @@ export function App() {
                                     type="button"
                                     className={i === sel ? 'tv-pick is-on' : 'tv-pick'}
                                     aria-pressed={i === sel}
-                                    onClick={() => setSel(i)}
+                                    onClick={() => {
+                                        setLiveSel(null);
+                                        setSel(i);
+                                    }}
                                 >
                                     {c.logo ? <img className="tv-logo" src={c.logo} alt="" /> : null}
                                     <span className="tv-pick-name">{c.name}</span>
@@ -351,6 +400,7 @@ export function App() {
                     </ul>
                 </div>
 
+                {channel.days.length > 0 && (
                 <nav className="tv-days" aria-label="الأيام">
                     {['النهارده', 'بكرة', 'بعده'].map((label, i) => (
                         <button
@@ -364,6 +414,7 @@ export function App() {
                         </button>
                     ))}
                 </nav>
+                )}
 
                 <ChannelView
                     key={channel.id}
