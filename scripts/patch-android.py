@@ -179,9 +179,11 @@ if 'registerPlugin(SelfUpdatePlugin.class)' not in main_act.read_text(encoding='
 man = AND / 'app/src/main/AndroidManifest.xml'
 mtext0 = man.read_text(encoding='utf-8')
 if 'REQUEST_INSTALL_PACKAGES' not in mtext0:
-    mtext0 = mtext0.replace('<application ',
-                            '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n\n    <application ',
-                            1)
+    # The generated manifest writes <application on its own line, so match the tag
+    # rather than "<application " with a trailing space.
+    mtext0 = re.sub(r'(<application\b)',
+                    '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n\n    \\1',
+                    mtext0, count=1)
     man.write_text(mtext0, encoding='utf-8')
 print('self-update: plugin copied, registered, REQUEST_INSTALL_PACKAGES declared')
 
@@ -190,7 +192,7 @@ mtext = man.read_text(encoding='utf-8')
 if re.search(r'android:label="[^"]*"', mtext):
     mtext = re.sub(r'android:label="[^"]*"', 'android:label="%s"' % LABEL, mtext, count=1)
 else:
-    mtext = mtext.replace('<application ', '<application android:label="%s" ' % LABEL, 1)
+    mtext = re.sub(r'<application\b', '<application android:label="%s"' % LABEL, mtext, count=1)
 man.write_text(mtext, encoding='utf-8')
 
 # --- verify what the build will actually ship -------------------------------
