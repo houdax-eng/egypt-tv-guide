@@ -432,18 +432,44 @@ function TerrestrialView({ onOpen }: { onOpen: (id: string) => void }) {
     );
 }
 
-// The Ramadan tab: one poster per series with the name underneath. Channels are
-// left out on purpose until the posters agree on them, so there is no channel
-// filter here either.
+// Search inside the Ramadan tab: same folding as the channel search, plus the
+// tatweel and the hamza seats, so «ابو الذهب» finds «أبو الذهب» and «الظل» finds
+// «الظل — بين عالمين».
+const ramNorm = (t: string) =>
+    norm(t)
+        .replace(/\u0640/g, '')
+        .replace(/[ؤئ]/g, (c) => (c === 'ؤ' ? 'و' : 'ي'))
+        .replace(/\s+/g, ' ')
+        .trim();
+
 function RamadanView({ onOpen }: { onOpen: (id: string) => void }) {
+    const [q, setQ] = useState('');
+    const nq = ramNorm(q);
+    const list = nq
+        ? ramadanSeries.filter((s) => {
+              if (ramNorm(s.title).includes(nq)) return true;
+              return (s.cast || []).some((name) => ramNorm(name).includes(nq));
+          })
+        : ramadanSeries;
     return (
         <div className="tv-home">
             <p className="tv-section">رمضان</p>
-            {ramadanSeries.length ? (
+            <div className="tv-search tv-ram-search">
+                <input
+                    type="search"
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder="ابحث باسم المسلسل أو باسم بطل"
+                    aria-label="ابحث باسم المسلسل أو باسم بطل"
+                />
+            </div>
+            {list.length ? (
                 <>
-                    <p className="tv-ram-count">{ramadanSeries.length} مسلسل</p>
+                    <p className="tv-ram-count">
+                        {nq ? `${list.length} نتيجة` : `${ramadanSeries.length} مسلسل`}
+                    </p>
                     <ul className="tv-ramadan">
-                        {ramadanSeries.map((s) => (
+                        {list.map((s) => (
                             <li key={s.id}>
                                 <button type="button" className="tv-ram-card" onClick={() => onOpen(s.id)}>
                                     <span className="tv-ram-shot">
@@ -456,9 +482,8 @@ function RamadanView({ onOpen }: { onOpen: (id: string) => void }) {
                     </ul>
                 </>
             ) : (
-                <div className="tv-empty">
-                    <p className="tv-empty-title">لسه مفيش مسلسلات مضافة</p>
-                    <p className="tv-empty-hint">هنضيف مسلسلات رمضان المتوقعة أول ما توصل القائمة.</p>
+                <div className="tv-empty tv-ram-empty">
+                    <p className="tv-empty-title">مفيش نتايج</p>
                 </div>
             )}
         </div>

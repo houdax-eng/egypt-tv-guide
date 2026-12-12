@@ -558,6 +558,17 @@ html { -webkit-text-size-adjust: 100%; }
 .tv-ram-count { margin: -4px 0 10px; font-size: 12.5px; color: var(--tv-muted); }
 
 /* Poster grid: one square poster per series, name underneath, two per row. */
+/* Search box at the top of the poster grid: the tab's own dark card with a red
+   focus ring, no button. */
+.tv-ram-search { margin: 0 0 12px; }
+.tv-ram-search input { border-color: #2b2430; }
+.tv-ram-search input:focus {
+    outline: 2px solid rgba(255, 59, 48, 0.5);
+    outline-offset: 1px;
+    border-color: rgba(255, 59, 48, 0.45);
+}
+.tv-ram-empty { margin-top: 4px; }
+
 .tv-ramadan { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .tv-ram-card {
     display: grid;

@@ -15,6 +15,7 @@ export type RamadanSeries = {
     title: string;
     poster: string;
     episodes?: number;
+    cast?: string[];
     facts: [string, string][];
 };
 
