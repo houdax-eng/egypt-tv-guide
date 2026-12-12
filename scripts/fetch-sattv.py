@@ -70,7 +70,9 @@ async ([date, endpoint, sat, lineup, names]) => {
                  i ? i.textContent.trim() : ""].join("\\t"));
     }
   }
-  return rows;
+  // Always the same shape: fetch_live() reads .status, so returning a bare list
+  // here made every successful fetch die on the type check.
+  return {status: 200, rows: rows};
 }
 """
 
