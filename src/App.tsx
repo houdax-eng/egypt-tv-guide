@@ -29,6 +29,15 @@ function duration(min: number) {
     return `${h} س ${m} د`;
 }
 
+const norm = (t: string) =>
+    t
+        .replace(/[\u064B-\u0652]/g, '')
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/ة/g, 'ه')
+        .toLowerCase()
+        .trim();
+
 const startOf = (e: Entry) => +new Date(e.iso);
 const endOf = (e: Entry) => startOf(e) + (e.dur || 30) * 60000;
 
@@ -251,7 +260,24 @@ export function App() {
     const now = useNow();
     const [sel, setSel] = useState(0);
     const [daySel, setDaySel] = useState(0);
+    const [q, setQ] = useState('');
+    const [country, setCountry] = useState('الكل');
     const channel = channels[sel] || channels[0];
+
+    const countries = ['الكل', ...Array.from(new Set(channels.map((c) => c.country))).filter(Boolean)];
+    const nq = norm(q);
+    const results = channels
+        .map((c, i) => {
+            if (country !== 'الكل' && c.country !== country) return null;
+            if (!nq) return { c, i, hit: null as Entry | null };
+            if (norm(c.name).includes(nq)) return { c, i, hit: null as Entry | null };
+            for (const d of c.days) {
+                const e = d.entries.find((x) => norm(x.title).includes(nq));
+                if (e) return { c, i, hit: e };
+            }
+            return null;
+        })
+        .filter(Boolean) as { c: Channel; i: number; hit: Entry | null }[];
 
     // Reminders are collected here and nowhere else. This is the hook point for
     // delivery: replace the body with the call that sends the reminder (Telegram),
@@ -272,20 +298,58 @@ export function App() {
                     <p className="tv-stamp">{clock(FETCHED_AT)}</p>
                 </header>
 
-                <nav className="tv-chans" aria-label="القنوات">
-                    {channels.map((c, i) => (
+                <div className="tv-search">
+                    <input
+                        type="search"
+                        value={q}
+                        onChange={(e) => setQ(e.target.value)}
+                        placeholder="ابحث عن قناة أو برنامج"
+                        aria-label="ابحث عن قناة أو برنامج"
+                    />
+                </div>
+
+                <nav className="tv-countries" aria-label="الدول">
+                    {countries.map((c) => (
                         <button
-                            key={c.id}
+                            key={c}
                             type="button"
-                            className={i === sel ? 'tv-chan is-on' : 'tv-chan'}
-                            aria-pressed={i === sel}
-                            onClick={() => setSel(i)}
+                            className={c === country ? 'tv-country is-on' : 'tv-country'}
+                            aria-pressed={c === country}
+                            onClick={() => setCountry(c)}
                         >
-                            {c.logo ? <img className="tv-logo" src={c.logo} alt="" /> : null}
-                            {c.name}
+                            {c}
                         </button>
                     ))}
                 </nav>
+
+                <div className="tv-picker">
+                    <p className="tv-picker-count">
+                        {results.length} قناة{country !== 'الكل' ? ` · ${country}` : ''}
+                        {nq ? ' · نتائج البحث' : ''}
+                    </p>
+                    <ul className="tv-picker-list">
+                        {results.map(({ c, i, hit }) => (
+                            <li key={c.id}>
+                                <button
+                                    type="button"
+                                    className={i === sel ? 'tv-pick is-on' : 'tv-pick'}
+                                    aria-pressed={i === sel}
+                                    onClick={() => setSel(i)}
+                                >
+                                    {c.logo ? <img className="tv-logo" src={c.logo} alt="" /> : null}
+                                    <span className="tv-pick-name">{c.name}</span>
+                                    {hit ? (
+                                        <span className="tv-pick-hit">
+                                            {hit.title} · {clock(hit.iso)}
+                                        </span>
+                                    ) : (
+                                        <span className="tv-pick-country">{c.country}</span>
+                                    )}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
 
                 <nav className="tv-days" aria-label="الأيام">
                     {['النهارده', 'بكرة', 'بعده'].map((label, i) => (
