@@ -81,7 +81,7 @@ not an option.
 ## Known limits
 
 - The cron runs every two minutes to stay within the free KV list quota, so a reminder can land up to about two minutes late.
-- A reminder is dropped once it is half an hour past its start.
+- A reminder is dropped once the programme starts, rather than sending it late.
 - Every push must show a notification; a silent one is not allowed, and three of them
   make the phone drop the subscription.
 - A phone that deletes the home-screen app, or revokes notifications, stops receiving

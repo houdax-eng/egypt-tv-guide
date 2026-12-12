@@ -147,9 +147,10 @@ async function mintFcmToken(account) {
     const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
     const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned));
     const res = await fetch(GOOGLE_TOKEN_URL, {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10000),
+        method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10000),
         body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${unsigned}.${bytesToB64u(signature)}` }),
     });
+    if (res.status >= 300 && res.status < 400) return { status: res.status, reason: 'OAUTH_REDIRECT_REFUSED' };
     if (!res.ok) return { status: res.status, reason: 'OAUTH_REJECTED' };
     const body = await res.json();
     if (typeof body.access_token !== 'string' || !Number.isFinite(body.expires_in) || body.expires_in < 60) {
@@ -173,7 +174,7 @@ async function sendFcm(target, message, env) {
     const auth = await getFcmToken(env);
     if (!auth.token) return { status: auth.status, reason: auth.reason };
     const res = await fetch(`https://fcm.googleapis.com/v1/projects/${FCM_PROJECT_ID}/messages:send`, {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10000),
+        method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10000),
         headers: { Authorization: `Bearer ${auth.token}`, 'content-type': 'application/json' },
         body: JSON.stringify({ message: {
             token: target.token,
@@ -181,6 +182,7 @@ async function sendFcm(target, message, env) {
             android: { priority: 'high', ttl: '600s', notification: { tag: message.tag } },
         } }),
     });
+    if (res.status >= 300 && res.status < 400) return { status: res.status, reason: 'FCM_REDIRECT_REFUSED' };
     if (res.status === 401) oauth = null;
     if (res.ok) return { status: res.status, reason: 'ACCEPTED' };
     const body = await res.json().catch(() => null);
@@ -388,7 +390,7 @@ export default {
             const start = +new Date(reminder.startIso);
             const due = start - (reminder.leadMin ?? 5) * 60000;
             if (due > now) continue;
-            if (now > start + 30 * 60000) {
+            if (now >= start) {
                 await env.REMINDERS.delete(key.name);
                 continue;
             }
