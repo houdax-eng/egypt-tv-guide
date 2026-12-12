@@ -688,3 +688,36 @@ html { -webkit-text-size-adjust: 100%; }
     cursor: pointer;
 }
 .tv-stale-btn:disabled { opacity: 0.6; cursor: default; }
+
+/* Update bar: the browser has the new version downloaded and ready. It sits just above
+   the tab bar so it is reachable with the thumb and never covers the tabs themselves. */
+.tv-update {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: min(420px, calc(100vw - 24px));
+    padding: 8px 10px 8px 14px;
+    border: 1px solid var(--tv-line);
+    border-radius: 12px;
+    background: var(--tv-card-2);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.tv-update-text { font-size: 13.5px; font-weight: 600; }
+.tv-update-btn {
+    flex: 0 0 auto;
+    border: 0;
+    border-radius: 9px;
+    padding: 6px 14px;
+    background: var(--tv-accent);
+    color: #04120c;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.tv-update-btn:disabled { opacity: 0.7; cursor: default; }

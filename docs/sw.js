@@ -19,6 +19,11 @@ self.addEventListener('install', (event) => {
   );
 });
 
+// The page asks for this when the reader taps the update bar.
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()

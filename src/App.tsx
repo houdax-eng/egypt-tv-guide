@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { type Channel, type Day, type Entry } from './data';
 import { coverage, cairoToday, useSchedule } from './schedule';
+import { rememberTab, restoreTab, useAppUpdate } from './updates';
 import { liveChannels } from './live';
 import { ramadanSeries, type RamadanSeries } from './ramadan';
 
@@ -626,7 +627,8 @@ export function App() {
     const channels = data.channels;
     const cov = coverage(data, now);
     const stale = !cov.covered;
-    const [tab, setTab] = useState<Tab>('home');
+    const update = useAppUpdate();
+    const [tab, setTab] = useState<Tab>(() => restoreTab('home') as Tab);
     const [sel, setSel] = useState(0);
     const [daySel, setDaySel] = useState(0);
     const [q, setQ] = useState('');
@@ -694,6 +696,7 @@ export function App() {
             }
         }
         setTab(t);
+        rememberTab(t);
         try {
             window.scrollTo({ top: 0 });
         } catch {
@@ -891,6 +894,20 @@ export function App() {
                 المواعيد بتوقيت القاهرة · آخر تحديث {dayWord(data.generatedAt, now)} {clock(data.generatedAt)}
                 {sourceNote && <span className="tv-foot-note">{sourceNote}</span>}
             </footer>
+
+            {update.ready && (
+                <div className="tv-update" role="status">
+                    <span className="tv-update-text">فيه نسخة جديدة جاهزة</span>
+                    <button
+                        type="button"
+                        className="tv-update-btn"
+                        onClick={update.apply}
+                        disabled={update.applying}
+                    >
+                        {update.applying ? 'بيتحدّث…' : 'تحديث'}
+                    </button>
+                </div>
+            )}
 
             <TabBar tab={tab} onTab={changeTab} />
         </div>
