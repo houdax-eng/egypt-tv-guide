@@ -39,6 +39,31 @@ five minutes, with the app's icon and name.
 On iPhone the same works, but only from the icon on the home screen: a Safari tab
 cannot receive push, so the app must be added to the home screen first.
 
+## Two ways a reminder reaches a phone
+
+The app posts one of two bodies to `/subscribe`, and the worker stores a `kind` with the
+reminder so the cron knows how to send it.
+
+Site in a browser (Web Push, what is live today):
+
+    { "subscription": { "endpoint": "...", "keys": { "p256dh": "...", "auth": "..." } },
+      "reminder": { "id": "...", "title": "...", "channel": "...", "startIso": "...", "leadMin": 5 } }
+
+Installed app (native push, Firebase Cloud Messaging):
+
+    { "reminder": { ... }, "device": { "kind": "fcm", "token": "<FCM registration token>" } }
+
+Cancel sends the same id and token, plus the target:
+
+    { "id": "...", "cancelToken": "...", "endpoint": "..." }        // web push
+    { "id": "...", "cancelToken": "...", "device": { "kind": "fcm", "token": "..." } }
+
+Sending to FCM needs the HTTP v1 API with an OAuth token minted from the Firebase service
+account (RS256 JWT signed with the account key, exchanged for an access token, then
+`POST https://fcm.googleapis.com/v1/projects/nowon-ac055/messages:send`). The service
+account key is a Worker secret. The old server-key API was shut down in July 2024 and is
+not an option.
+
 ## Security
 
 - The worker only ever posts to a fixed list of push services over HTTPS, matched by exact

@@ -6,6 +6,7 @@ import {
     addReminder,
     cancelReminder,
     loadReminders,
+    primeNativePush,
     primeReminders,
     reminderFor,
     remindersSupported,
@@ -826,6 +827,7 @@ export function App() {
     // no slow work: Safari only shows the permission prompt inside the gesture.
     useEffect(() => {
         primeReminders();
+        primeNativePush();
     }, []);
 
     useEffect(() => {

@@ -109,6 +109,35 @@ if strings.exists():
                 '<string name="title_activity_main">%s</string>' % LABEL, st)
     strings.write_text(st, encoding='utf-8')
 
+# --- Firebase Cloud Messaging ------------------------------------------------
+# android/ is regenerated on every CI run, so the Firebase config and the two Gradle
+# edits are applied here. google-services.json is not a secret: Google ships it inside
+# the app, and the API key in it is restricted by package name.
+GS_SRC = ROOT / 'android-config' / 'google-services.json'
+if not GS_SRC.exists():
+    fail('android-config/google-services.json is missing from the repo')
+(AND / 'app').mkdir(parents=True, exist_ok=True)
+(AND / 'app' / 'google-services.json').write_bytes(GS_SRC.read_bytes())
+
+proj_gradle = AND / 'build.gradle'
+pg = proj_gradle.read_text(encoding='utf-8')
+if 'com.google.gms:google-services' not in pg:
+    pg = re.sub(r'(classpath [\'"]com\.android\.tools\.build:gradle:[^\'"]+[\'"])',
+                r"\1\n        classpath 'com.google.gms:google-services:4.4.2'", pg, count=1)
+    proj_gradle.write_text(pg, encoding='utf-8')
+
+app_gradle = AND / 'app' / 'build.gradle'
+ag = app_gradle.read_text(encoding='utf-8')
+if 'com.google.gms.google-services' not in ag:
+    ag = ag.rstrip() + "\n\napply plugin: 'com.google.gms.google-services'\n"
+    app_gradle.write_text(ag, encoding='utf-8')
+
+if 'com.google.gms:google-services' not in proj_gradle.read_text(encoding='utf-8'):
+    fail('google-services classpath was not added to android/build.gradle')
+if 'com.google.gms.google-services' not in app_gradle.read_text(encoding='utf-8'):
+    fail('google-services plugin was not applied to android/app/build.gradle')
+print('firebase: google-services.json copied, gradle plugin applied')
+
 man = AND / 'app/src/main/AndroidManifest.xml'
 mtext = man.read_text(encoding='utf-8')
 if re.search(r'android:label="[^"]*"', mtext):
@@ -125,6 +154,10 @@ if cfg.exists() and '"server"' in cfg.read_text(encoding='utf-8'):
     fail('capacitor.config.json carries a server.url, the app would load a remote page')
 if not (AND / 'app/src/main/assets/public/index.html').exists():
     fail('bundled web assets are missing from assets/public')
+if 'POST_NOTIFICATIONS' not in mtext:
+    # Android 13+ refuses to show a notification without this permission; the push
+    # plugin declares it, and the merged manifest is what ships.
+    print('note: POST_NOTIFICATIONS is not in the app manifest; the push plugin merges it in')
 
 for need in (RES / 'mipmap-xxxhdpi/ic_launcher.png',
              RES / 'mipmap-xxxhdpi/ic_launcher_foreground.png',

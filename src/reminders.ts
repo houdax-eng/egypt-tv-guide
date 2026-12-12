@@ -13,8 +13,76 @@ export const remindersLive = REMINDER_ENDPOINT !== '';
 // WebView (which is what the installed APK runs in) has no PushManager at all, so the
 // APK can never receive one. The site in Chrome can, and so can the site added to the
 // home screen on iOS. The button is only offered where it can actually work.
+// Inside the installed app the web Push API does not exist; the native push plugin
+// (Firebase Cloud Messaging) does the same job there. This is the only difference
+// between the two routes: which one delivers the notification.
+type NativePush = {
+    addListener: (event: string, cb: (data: { value?: string }) => void) => unknown;
+    requestPermissions: () => Promise<{ receive?: string }>;
+    register: () => Promise<void>;
+};
+
+const nativePush = (): NativePush | null => {
+    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean; Plugins?: Record<string, unknown> } }).Capacitor;
+    if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) return null;
+    const plugin = cap.Plugins && (cap.Plugins.PushNotifications as NativePush | undefined);
+    return plugin && typeof plugin.register === 'function' ? plugin : null;
+};
+
 export const remindersSupported = () =>
-    typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window;
+    typeof window !== 'undefined' && (!!nativePush() || ('serviceWorker' in navigator && 'PushManager' in window));
+
+const TOKEN_KEY = 'nowon.fcm.v1';
+let fcmToken: string | null = null;
+let tokenWaiters: ((token: string | null) => void)[] = [];
+
+const settle = (token: string | null) => {
+    fcmToken = token;
+    const waiting = tokenWaiters;
+    tokenWaiters = [];
+    for (const resolve of waiting) resolve(token);
+};
+
+// Asks for the notification permission the app needs on Android 13 and later, then
+// registers with FCM. Called when the app opens, so the token is ready before a tap.
+export async function primeNativePush() {
+    const plugin = nativePush();
+    if (!plugin) return;
+    plugin.addListener('registration', (data) => {
+        if (data && data.value) {
+            try {
+                window.localStorage.setItem(TOKEN_KEY, data.value);
+            } catch {
+                /* storage blocked */
+            }
+            settle(data.value);
+        }
+    });
+    plugin.addListener('registrationError', () => settle(null));
+    try {
+        const permission = await plugin.requestPermissions();
+        if (permission.receive === 'granted') await plugin.register();
+    } catch {
+        /* no permission, no token; addReminder reports it */
+    }
+}
+
+function waitForToken(timeoutMs = 8000): Promise<string | null> {
+    if (fcmToken) return Promise.resolve(fcmToken);
+    try {
+        const saved = window.localStorage.getItem(TOKEN_KEY);
+        if (saved) {
+            fcmToken = saved;
+            return Promise.resolve(saved);
+        }
+    } catch {
+        /* storage blocked */
+    }
+    return new Promise((resolve) => {
+        tokenWaiters.push(resolve);
+        window.setTimeout(() => resolve(fcmToken), timeoutMs);
+    });
+}
 
 const STORE_KEY = 'nowon.reminders.v1';
 const LEAD_MIN = 5;
@@ -28,6 +96,7 @@ export type Reminder = {
     // Filled in once the worker accepts it: which device it belongs to, and the token
     // that proves this device may cancel it. Both stay on this phone.
     endpoint?: string;
+    fcmToken?: string;
     token?: string;
     // The id the worker stored it under, when it differs from ours (it sanitises ids).
     serverId?: string;
@@ -127,6 +196,8 @@ async function subscribe(): Promise<PushSubscription | null> {
 
 export async function addReminder(reminder: Reminder): Promise<ReminderResult> {
     if (!remindersLive) return 'not_live';
+    const plugin = nativePush();
+    if (plugin) return addNativeReminder(plugin, reminder);
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return 'unsupported';
     if (needsHomeScreen()) return 'needs_home_screen';
     if (typeof Notification !== 'undefined' && Notification.permission === 'denied') return 'denied';
@@ -160,20 +231,53 @@ export async function addReminder(reminder: Reminder): Promise<ReminderResult> {
     return 'ok';
 }
 
+// The installed app's route: the phone's FCM token stands in for a push subscription.
+async function addNativeReminder(plugin: NativePush, reminder: Reminder): Promise<ReminderResult> {
+    try {
+        const permission = await plugin.requestPermissions();
+        if (permission.receive !== 'granted') return 'denied';
+        await plugin.register();
+    } catch {
+        return 'failed';
+    }
+    const token = await waitForToken();
+    if (!token) return 'denied';
+    try {
+        const res = await fetch(`${REMINDER_ENDPOINT}/subscribe`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ reminder, device: { kind: 'fcm', token } }),
+        });
+        if (!res.ok) return 'failed';
+        const body = (await res.json()) as { id?: string; cancelToken?: string };
+        saveReminders([
+            ...loadReminders().filter((r) => r.id !== reminder.id),
+            {
+                ...reminder,
+                token: body.cancelToken || '',
+                serverId: body.id || reminder.id,
+                fcmToken: token,
+            },
+        ]);
+    } catch {
+        return 'failed';
+    }
+    return 'ok';
+}
+
 export async function cancelReminder(reminder: Reminder): Promise<void> {
     // The stored copy carries the endpoint and token the worker needs to accept a cancel.
     const stored = loadReminders().find((r) => r.id === reminder.id) || reminder;
     forgetReminder(reminder.id);
-    if (!remindersLive || !stored.endpoint || !stored.token) return;
+    if (!remindersLive || !stored.token) return;
+    const target = stored.fcmToken
+        ? { device: { kind: 'fcm', token: stored.fcmToken } }
+        : { endpoint: stored.endpoint };
     try {
         await fetch(`${REMINDER_ENDPOINT}/cancel`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({
-                id: stored.serverId || stored.id,
-                endpoint: stored.endpoint,
-                cancelToken: stored.token,
-            }),
+            body: JSON.stringify({ id: stored.serverId || stored.id, cancelToken: stored.token, ...target }),
         });
     } catch {
         // The row is already cleared locally; the worker drops it once it is due.

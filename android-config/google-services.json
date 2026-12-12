@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "276237795568",
+    "project_id": "nowon-ac055",
+    "storage_bucket": "nowon-ac055.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:276237795568:android:2f18a1683391ff30c0c235",
+        "android_client_info": {
+          "package_name": "com.mahmoud.tvguide"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB3pz6Wnyl8x-pKsBghO9N2DZr3UcyQeD4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
