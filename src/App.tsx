@@ -468,7 +468,7 @@ function RamadanView({ onOpen }: { onOpen: (id: string) => void }) {
                     <p className="tv-ram-count">
                         {nq ? `${list.length} نتيجة` : `${ramadanSeries.length} مسلسل`}
                     </p>
-                    <ul className="tv-ramadan">
+                    <ul className={list.length === 1 ? 'tv-ramadan is-one' : 'tv-ramadan'}>
                         {list.map((s) => (
                             <li key={s.id}>
                                 <button type="button" className="tv-ram-card" onClick={() => onOpen(s.id)}>

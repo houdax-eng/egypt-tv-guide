@@ -557,6 +557,9 @@ html { -webkit-text-size-adjust: 100%; }
 
 .tv-ram-count { margin: -4px 0 10px; font-size: 12.5px; color: var(--tv-muted); }
 
+/* One search result: a single centred poster instead of one half of a row. */
+.tv-ramadan.is-one { grid-template-columns: 1fr; max-width: 240px; margin-inline: auto; }
+
 /* Poster grid: one square poster per series, name underneath, two per row. */
 /* Search box at the top of the poster grid: the tab's own dark card with a red
    focus ring, no button. */
