@@ -5,6 +5,17 @@ import { useEffect, useState } from 'react';
 // Tapping the bar reloads into the new version, in the same tab and on the same screen.
 // Nothing is installed from a file: that is a store capability, not a web one.
 const TAB_KEY = 'nowon.tab.v1';
+
+// Reading navigator.serviceWorker throws in a sandboxed or third-party iframe
+// (the File preview is one). A missing worker is not an error: the app just
+// updates the way it did before service workers existed.
+function swRef(): ServiceWorkerContainer | null {
+    try {
+        return navigator.serviceWorker || null;
+    } catch {
+        return null;
+    }
+}
 const CHECK_EVERY_MS = 30 * 60 * 1000;
 
 export function rememberTab(tab: string) {
@@ -30,7 +41,7 @@ export function useAppUpdate() {
     const [applying, setApplying] = useState(false);
 
     useEffect(() => {
-        const sw = navigator.serviceWorker;
+        const sw = swRef();
         if (!sw) return;
         let alive = true;
         // A page that never had a controller is the first install, not an update.
@@ -70,7 +81,7 @@ export function useAppUpdate() {
     const apply = () => {
         if (applying) return;
         setApplying(true);
-        const sw = navigator.serviceWorker;
+        const sw = swRef();
         const reload = () => window.location.reload();
         if (!sw) {
             reload();
