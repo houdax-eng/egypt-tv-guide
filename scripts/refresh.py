@@ -1,0 +1,193 @@
+"""Refresh the TV guide data file.
+
+Run from the repo root (CI) or the File project: python3 scripts/refresh.py
+Writes src/data.ts; then run scripts/make-schedule-json.py to rebuild the feed.
+
+Reads elcinema.com channel pages, writes src/data.ts.
+"""
+import base64, os, re, html, json, subprocess, sys
+from datetime import datetime, timedelta, timezone
+
+PROJECT = os.environ.get('TVGUIDE_PROJECT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CAIRO = timezone(timedelta(hours=2))
+UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
+
+MONTHS = {
+    'يناير': 1, 'فبراير': 2, 'مارس': 3, 'أبريل': 4, 'ابريل': 4, 'مايو': 5, 'يونيو': 6,
+    'يوليو': 7, 'أغسطس': 8, 'اغسطس': 8, 'سبتمبر': 9, 'أكتوبر': 10, 'اكتوبر': 10,
+    'نوفمبر': 11, 'ديسمبر': 12,
+}
+
+# id, name, subtitle, stream, source, trust
+#   source: where the grid came from ('elcinema', 'niletc')
+#   trust:  'ok'  = no evidence the times are wrong
+#           'low' = the published grid is known not to match what airs
+# Nile Drama: niletc.tv (the operator) does publish a grid, but it is a fixed
+# template (identical rows for every day, no المصراوية, no بالحجم العائلي) and the
+# site's own news ticker is from 2014, so it was rejected and elcinema is used
+# with trust 'low'. No operator grid exists for the other three channels.
+CHANNELS = []
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'channels.json'), encoding='utf-8') as fh:
+    for c in json.load(fh):
+        CHANNELS.append((c['id'], c['name'], c.get('genre', ''), c.get('stream', ''),
+                         c.get('country', ''), c.get('source', 'elcinema'), c.get('trust', 'ok')))
+
+# Calibration: minutes to ADD to every elcinema time to get the time the channel
+# really airs it. Zero means "not measured yet". If elcinema lists a programme at
+# 06:00 and the channel actually started it at 05:00, the value is -60.
+# Measure with:  python3 calibrate.py <channel-id> --title "<programme>" --started HH:MM
+OFFSETS = {}
+
+
+def apply_offset(days, minutes):
+    """Shift every entry by `minutes`, keeping the order the page listed them in."""
+    if not minutes:
+        return days
+    shift = timedelta(minutes=minutes)
+    for d in days:
+        for e in d['entries']:
+            e['iso'] = (datetime.fromisoformat(e['iso']) + shift).isoformat()
+    return days
+
+
+def label_date(label, today):
+    m = re.search(r'(\d{1,2})\s+(\S+)', label)
+    if not m:
+        return None
+    day = int(m.group(1))
+    mon = MONTHS.get(m.group(2).strip())
+    if not mon:
+        return None
+    d = datetime(today.year, mon, day, tzinfo=CAIRO)
+    if abs((d - today).days) > 40:
+        d = d.replace(year=d.year - 1 if d > today else d.year + 1)
+    return d
+
+
+MONTH_AR = {1: 'يناير', 2: 'فبراير', 3: 'مارس', 4: 'أبريل', 5: 'مايو', 6: 'يونيو',
+            7: 'يوليو', 8: 'أغسطس', 9: 'سبتمبر', 10: 'أكتوبر', 11: 'نوفمبر', 12: 'ديسمبر'}
+WD_AR = {0: 'الإثنين', 1: 'الثلاثاء', 2: 'الأربعاء', 3: 'الخميس', 4: 'الجمعة', 5: 'السبت', 6: 'الأحد'}
+
+
+def to_calendar_days(blocks):
+    """Regroup elcinema's 17:00-16:59 broadcast blocks into plain calendar days.
+
+    elcinema labels a block with the date of the morning it contains, so Saturday
+    evening sits inside the block labelled Sunday. The page shows a calendar day,
+    which means the evening rows have to come out of the next block.
+    """
+    buckets = {}
+    for b in blocks:
+        for e in b['entries']:
+            d = datetime.fromisoformat(e['iso']).date()
+            buckets.setdefault(d, []).append(e)
+    out = []
+    for d in sorted(buckets):
+        entries = sorted(buckets[d], key=lambda e: e['iso'])
+        out.append(dict(label='%s %d %s' % (WD_AR[d.weekday()], d.day, MONTH_AR[d.month]),
+                        entries=entries))
+    return out
+
+
+def parse(h, today):
+    parts = re.split(r'class="\s*dates"\s*>\s*([^<]+?)\s*<', h)
+    days = []
+    for i in range(1, len(parts), 2):
+        label = parts[i].strip()
+        base = label_date(label, today)
+        if base is None:
+            continue
+        # elcinema sometimes carries a stale or prepublished block far from today
+        # (DMC listed a lone 31 December block); keep only the live window.
+        delta = (base.date() - today.date()).days
+        if delta < -1 or delta > 3:
+            continue
+        seg = parts[i + 1]
+        blocks = re.split(r'<div class="boxed-category-\d+ padded-half">', seg)
+        # elcinema's broadcast day starts at 17:00 the previous calendar day
+        cursor = base.replace(hour=17, minute=0) - timedelta(days=1)
+        entries = []
+        for b in blocks[1:]:
+            t = re.search(r'<li>\s*(\d{1,2}):(\d{2})\s*([^\s<]+)', b)
+            if not t:
+                continue
+            hh, mm, suf = int(t.group(1)), int(t.group(2)), t.group(3)
+            if 'مساء' in suf and hh != 12:
+                hh += 12
+            if 'صباح' in suf and hh == 12:
+                hh = 0
+            cand = cursor.replace(hour=hh, minute=mm, second=0)
+            if cand < cursor:
+                cand += timedelta(days=1)
+            dur = re.search(r'\[(\d+)\s*دقيقة\]', b)
+            dur = int(dur.group(1)) if dur else 0
+            title = re.search(r'<li><a href="(?:/work/|/program/|/series/)(\d+)/">([^<]+)</a></li>', b)
+            simple = re.search(r'<li>([^<]{2,90})</li>\s*<li>\s*\d{1,2}:\d{2}', b)
+            typ = re.search(r'<li>\s*(مسلسل|فيلم|برنامج)', b)
+            if title:
+                name = html.unescape(title.group(2)).strip()
+                work = 'https://elcinema.com/work/%s/' % title.group(1)
+            elif simple:
+                name = html.unescape(simple.group(1)).strip()
+                work = None
+            else:
+                name = 'بدون عنوان'
+                work = None
+            entries.append(dict(iso=cand.isoformat(), dur=dur, title=name,
+                                kind=(typ.group(1) if typ else ''), work=work))
+            cursor = cand + timedelta(minutes=max(dur, 1))
+        if len(entries) < 3:
+            continue
+        days.append(dict(label=label, entries=entries))
+    days.sort(key=lambda d: label_date(d['label'], today) or today)
+    return days
+
+
+def main():
+    now = datetime.now(CAIRO)
+
+    def grab(row):
+        cid = row[0]
+        p = subprocess.run(['curl', '-sS', '-m', '40', '-A', UA,
+                            'https://elcinema.com/tvguide/%d/' % cid], capture_output=True)
+        return cid, p.stdout.decode('utf-8', 'replace')
+
+    from concurrent.futures import ThreadPoolExecutor
+    pages = {}
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        for cid, h in ex.map(grab, CHANNELS):
+            pages[cid] = h
+
+    out = []
+    for cid, name, sub, stream, country, source, trust in CHANNELS:
+        h = pages.get(cid, '')
+        if len(h) < 5000:
+            print('FETCH FAILED', cid, name, file=sys.stderr)
+            continue
+        days = to_calendar_days(apply_offset(parse(h, now), OFFSETS.get(cid, 0)))
+        total = sum(len(d['entries']) for d in days)
+        if total < 8:
+            print('SKIP thin', cid, name, total, file=sys.stderr)
+            continue
+        print(cid, name, country, 'days', len(days), 'entries', total,
+              '| offset', OFFSETS.get(cid, 0), 'min')
+        logo = ''
+        lp = PROJECT + '/src/logos/%d.webp' % cid
+        if os.path.exists(lp):
+            with open(lp, 'rb') as fh:
+                logo = 'data:image/webp;base64,' + base64.b64encode(fh.read()).decode()
+        out.append(dict(id=cid, name=name, sub=sub, stream=stream, country=country,
+                        offsetMin=OFFSETS.get(cid, 0), source=source, trust=trust, logo=logo,
+                        url='https://elcinema.com/tvguide/%d/' % cid, days=days))
+
+    ts = 'export type Entry = { iso: string; dur: number; title: string; kind: string; work: string | null };\n'
+    ts += 'export type Day = { label: string; entries: Entry[] };\n'
+    ts += 'export type Channel = { id: number; name: string; sub: string; stream: string; country: string; offsetMin: number; source: string; trust: string; logo: string; url: string; days: Day[] };\n'
+    ts += 'export const FETCHED_AT = %s;\n' % json.dumps(now.replace(microsecond=0).isoformat())
+    ts += 'export const channels: Channel[] = ' + json.dumps(out, ensure_ascii=False) + ';\n'
+    open(PROJECT + '/src/data.ts', 'w', encoding='utf-8').write(ts)
+    print('wrote src/data.ts', len(ts), 'bytes at', now.isoformat())
+
+
+if __name__ == '__main__':
+    main()

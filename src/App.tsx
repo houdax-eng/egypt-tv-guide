@@ -906,17 +906,27 @@ export function App() {
                     <DetailHead title={channel.name} onBack={closeDetail} />
 
                     <nav className="tv-days" aria-label="الأيام">
-                        {['النهارده', 'بكرة', 'بعده'].map((label, i) => (
-                            <button
-                                key={label}
-                                type="button"
-                                className={i === daySel ? 'tv-daytab is-on' : 'tv-daytab'}
-                                aria-pressed={i === daySel}
-                                onClick={() => setDaySel(i)}
-                            >
-                                {label}
-                            </button>
-                        ))}
+                        {['النهارده', 'بكرة', 'بعده'].map((label, i) => {
+                            const first = channel.days[dayFor(channel.days, now)];
+                            const key = first && first.entries.length
+                                ? shiftKey(first.entries[0].iso.slice(0, 10), i)
+                                : '';
+                            const has = i === 0 || channel.days.some(
+                                (d) => d.entries.length > 0 && d.entries[0].iso.slice(0, 10) === key
+                            );
+                            if (!has) return null;
+                            return (
+                                <button
+                                    key={label}
+                                    type="button"
+                                    className={i === daySel ? 'tv-daytab is-on' : 'tv-daytab'}
+                                    aria-pressed={i === daySel}
+                                    onClick={() => setDaySel(i)}
+                                >
+                                    {label}
+                                </button>
+                            );
+                        })}
                     </nav>
 
                     <ChannelView
