@@ -294,7 +294,7 @@ export function App() {
     return (
         <div className="tv-app">
                 <header className="tv-head">
-                    <h1>قنوات مصرية</h1>
+                    <h1>NowOn</h1>
                     <p className="tv-stamp">{clock(FETCHED_AT)}</p>
                 </header>
 

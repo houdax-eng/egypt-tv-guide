@@ -1,6 +1,6 @@
 {
   "appId": "com.mahmoud.tvguide",
-  "appName": "قنوات مصرية",
+  "appName": "NowOn",
   "webDir": "docs",
   "android": {
     "allowMixedContent": false
