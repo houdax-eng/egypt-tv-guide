@@ -8,7 +8,12 @@ Reads elcinema.com channel pages, writes src/data.ts.
 import base64, os, re, html, json, subprocess, sys, time
 from datetime import datetime, timedelta, timezone
 
+import sattv_merge
+
 PROJECT = os.environ.get('TVGUIDE_PROJECT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Sat.tv (Eutelsat) grid, refreshed by scripts/fetch-sattv.py. Missing or empty
+# means "no Sat.tv data this run", and every channel stays on elcinema.
+SATTV = sattv_merge.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sattv.json'))
 CAIRO = timezone(timedelta(hours=2))
 UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
 
@@ -145,6 +150,12 @@ def parse(h, today):
 
 def main():
     now = datetime.now(CAIRO)
+    age = sattv_merge.age_hours(SATTV, now)
+    if age is None:
+        print('NOTE: no Sat.tv snapshot, every channel uses elcinema', file=sys.stderr)
+    elif age > 36:
+        print('WARN: scripts/sattv.json is %.0f hours old, Sat.tv days will run out soon'
+              % age, file=sys.stderr)
 
     def grab(row):
         cid = row[0]
@@ -173,12 +184,15 @@ def main():
             print('FETCH FAILED', cid, name, file=sys.stderr)
             continue
         days = to_calendar_days(apply_offset(parse(h, now), OFFSETS.get(cid, 0)))
+        days, sat_source = sattv_merge.merge_channel(cid, days, SATTV)
+        if sat_source:
+            source = sat_source
         total = sum(len(d['entries']) for d in days)
         if total < 8:
             print('SKIP thin', cid, name, total, file=sys.stderr)
             continue
         print(cid, name, country, 'days', len(days), 'entries', total,
-              '| offset', OFFSETS.get(cid, 0), 'min')
+              '| offset', OFFSETS.get(cid, 0), 'min', '| source', source)
         logo = ''
         lp = PROJECT + '/src/logos/%d.webp' % cid
         if os.path.exists(lp):

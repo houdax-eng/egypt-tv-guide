@@ -27,6 +27,20 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install a browser for the Sat.tv fetch
+        run: |
+          python3 -m pip install --quiet playwright
+          python3 -m playwright install --with-deps chromium
+
+      # Sat.tv is behind Cloudflare and needs a real browser. If it refuses this
+      # runner's IP the step fails, the previous scripts/sattv.json is kept and the
+      # feed still publishes with the last good Sat.tv grid.
+      - name: Refresh the Sat.tv grid
+        continue-on-error: true
+        env:
+          SATTV_PROXY: ${{ secrets.SATTV_PROXY }}
+        run: python3 scripts/fetch-sattv.py --days 4
+
       - name: Re-scrape elcinema
         run: python3 scripts/refresh.py
 
@@ -44,10 +58,10 @@ jobs:
         run: |
           git config user.name 'nowon-refresh'
           git config user.email 'nowon-refresh@users.noreply.github.com'
-          if git diff --quiet -- docs/data/schedule.json; then
+          if git diff --quiet -- docs/data/schedule.json scripts/sattv.json; then
             echo 'feed unchanged, nothing to publish'
             exit 0
           fi
-          git add docs/data/schedule.json
+          git add docs/data/schedule.json scripts/sattv.json
           git commit -m 'Refresh schedule feed [skip ci]'
           git push
