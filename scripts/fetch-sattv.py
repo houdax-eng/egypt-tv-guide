@@ -179,14 +179,23 @@ def fetch_live(days):
         page.evaluate("document.cookie = 'pll_language=ar; path=/'")
         for i in range(days):
             date = (today + timedelta(days=i)).isoformat()
-            got = page.evaluate(ROWS_JS, [date, ENDPOINT, LINEUP[0], LINEUP[1], names])
+            args = [date, ENDPOINT, LINEUP[0], LINEUP[1], names]
+            got = page.evaluate(ROWS_JS, args)
+            if got.get('status') != 200:
+                # Cloudflare starts refusing after a couple of quick requests from the
+                # same address (a GitHub runner got two days, then 403), so back off
+                # once and ask again before giving up.
+                print(date, 'got HTTP %s, waiting 45s before one retry' % got.get('status'))
+                page.wait_for_timeout(45000)
+                got = page.evaluate(ROWS_JS, args)
             if got.get('status') != 200:
                 browser.close()
                 sys.exit('FAIL: sat.tv answered HTTP %s (Cloudflare). Set SATTV_PROXY to an '
                          'address it accepts. Previous sattv.json kept.' % got.get('status'))
             print(date, 'rows', len(got.get('rows') or []))
             rows.extend(got.get('rows') or [])
-            page.wait_for_timeout(800)
+            # Spaced out on purpose: the day requests are what trigger the block.
+            page.wait_for_timeout(20000)
         browser.close()
     return parse_rows(rows, mapping)
 
