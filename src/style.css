@@ -721,3 +721,15 @@ html { -webkit-text-size-adjust: 100%; }
     cursor: pointer;
 }
 .tv-update-btn:disabled { opacity: 0.7; cursor: default; }
+
+/* One-line answer to a reminder tap: it says what happened, then gets out of the way. */
+.tv-note {
+    margin: 0 0 12px;
+    padding: 9px 12px;
+    border: 1px solid var(--tv-line);
+    border-radius: 10px;
+    background: var(--tv-card);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--tv-ink);
+}

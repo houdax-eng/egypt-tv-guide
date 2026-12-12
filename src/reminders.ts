@@ -1,0 +1,176 @@
+// Reminders: «ذكّرني» asks the phone to tell him before a programme starts, with the
+// app closed. The browser cannot schedule a notification on the device, so the phone
+// subscribes to push and a small worker holds the reminder and sends it at the time.
+// Everything here works without that worker except the last step, and when it is not
+// configured the app says so instead of pretending a reminder exists.
+
+// Filled in when the worker is deployed. Empty means reminders are not live yet.
+export const REMINDER_ENDPOINT = '';
+
+export const remindersLive = REMINDER_ENDPOINT !== '';
+
+const STORE_KEY = 'nowon.reminders.v1';
+const LEAD_MIN = 5;
+
+export type Reminder = {
+    id: string;
+    title: string;
+    channel: string;
+    startIso: string;
+    leadMin: number;
+};
+
+export type ReminderResult =
+    | 'ok'
+    | 'not_live'
+    | 'unsupported'
+    | 'needs_home_screen'
+    | 'denied'
+    | 'failed';
+
+export const reminderId = (startIso: string, title: string, channel: string) =>
+    `${startIso}|${channel}|${title}`.slice(0, 180);
+
+export function loadReminders(): Reminder[] {
+    try {
+        const raw = window.localStorage.getItem(STORE_KEY);
+        const list = raw ? (JSON.parse(raw) as Reminder[]) : [];
+        if (!Array.isArray(list)) return [];
+        const now = Date.now();
+        // Keep only reminders that are still ahead of us.
+        return list.filter((r) => r && r.id && +new Date(r.startIso) + 3600000 > now);
+    } catch {
+        return [];
+    }
+}
+
+function saveReminders(list: Reminder[]) {
+    try {
+        window.localStorage.setItem(STORE_KEY, JSON.stringify(list));
+    } catch {
+        /* storage blocked: the reminder still exists on the server */
+    }
+}
+
+export function forgetReminder(id: string) {
+    saveReminders(loadReminders().filter((r) => r.id !== id));
+}
+
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+// A web app on iOS receives push only from the home screen, never from a Safari tab.
+export const runningStandalone = () =>
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as unknown as { standalone?: boolean }).standalone === true;
+
+export const needsHomeScreen = () => isIOS() && !runningStandalone();
+
+// The service worker and the push key are fetched once at launch so that the tap itself
+// does no slow work: Safari only allows the permission prompt inside the gesture.
+let primePromise: Promise<{ reg: ServiceWorkerRegistration; key: Uint8Array } | null> | null = null;
+let primed: { reg: ServiceWorkerRegistration; key: Uint8Array } | null = null;
+
+function urlBase64ToBytes(base64: string): Uint8Array {
+    const padded = (base64 + '='.repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = window.atob(padded);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+}
+
+export function primeReminders() {
+    if (!remindersLive || primePromise) return primePromise;
+    primePromise = (async () => {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
+        try {
+            const reg = await navigator.serviceWorker.ready;
+            const res = await fetch(`${REMINDER_ENDPOINT}/vapid-key`, { cache: 'no-store' });
+            if (!res.ok) return null;
+            const body = (await res.json()) as { key?: string };
+            if (!body.key) return null;
+            primed = { reg, key: urlBase64ToBytes(body.key) };
+            return primed;
+        } catch {
+            return null;
+        }
+    })();
+    return primePromise;
+}
+
+async function subscribe(): Promise<PushSubscription | null> {
+    const ready = primed || (await primeReminders());
+    if (!ready) return null;
+    const existing = await ready.reg.pushManager.getSubscription();
+    if (existing) return existing;
+    try {
+        return await ready.reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: ready.key as unknown as BufferSource,
+        });
+    } catch {
+        return null;
+    }
+}
+
+export async function addReminder(reminder: Reminder): Promise<ReminderResult> {
+    if (!remindersLive) return 'not_live';
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return 'unsupported';
+    if (needsHomeScreen()) return 'needs_home_screen';
+    if (typeof Notification !== 'undefined' && Notification.permission === 'denied') return 'denied';
+
+    const sub = await subscribe();
+    if (!sub) {
+        return typeof Notification !== 'undefined' && Notification.permission === 'denied' ? 'denied' : 'failed';
+    }
+    try {
+        const res = await fetch(`${REMINDER_ENDPOINT}/subscribe`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ subscription: sub.toJSON(), reminder }),
+        });
+        if (!res.ok) return 'failed';
+    } catch {
+        return 'failed';
+    }
+    saveReminders([...loadReminders().filter((r) => r.id !== reminder.id), reminder]);
+    return 'ok';
+}
+
+export async function cancelReminder(reminder: Reminder): Promise<void> {
+    forgetReminder(reminder.id);
+    if (!remindersLive) return;
+    try {
+        await fetch(`${REMINDER_ENDPOINT}/cancel`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ id: reminder.id }),
+        });
+    } catch {
+        // The row is already cleared locally; the worker drops it once it is due.
+    }
+}
+
+export const reminderFor = (startIso: string, title: string, channel: string): Reminder => ({
+    id: reminderId(startIso, title, channel),
+    title,
+    channel,
+    startIso,
+    leadMin: LEAD_MIN,
+});
+
+export function resultMessage(result: ReminderResult): string {
+    switch (result) {
+        case 'ok':
+            return 'هنفكّرك قبل البرنامج بخمس دقايق.';
+        case 'not_live':
+            return 'التذكيرات مش مفعّلة لسه.';
+        case 'unsupported':
+            return 'المتصفح ده مش بيدعم التنبيهات.';
+        case 'needs_home_screen':
+            return 'على الآيفون: ضيف التطبيق للشاشة الرئيسية الأول، وبعدها التنبيهات تشتغل.';
+        case 'denied':
+            return 'التنبيهات مقفولة. افتحها من إعدادات المتصفح للتطبيق ده.';
+        default:
+            return 'معرفناش نسجّل التذكير. جرّب تاني.';
+    }
+}

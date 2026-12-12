@@ -2,6 +2,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import { type Channel, type Day, type Entry } from './data';
 import { coverage, cairoToday, useSchedule } from './schedule';
 import { rememberTab, restoreTab, useAppUpdate } from './updates';
+import {
+    addReminder,
+    cancelReminder,
+    loadReminders,
+    primeReminders,
+    reminderFor,
+    resultMessage,
+    type Reminder,
+} from './reminders';
 import { liveChannels } from './live';
 import { ramadanSeries, type RamadanSeries } from './ramadan';
 
@@ -134,7 +143,17 @@ function loadFavs(): number[] {
     }
 }
 
-function Row({ entry, dim }: { entry: Entry; dim: boolean }) {
+function Row({
+    entry,
+    dim,
+    remind,
+    onRemind,
+}: {
+    entry: Entry;
+    dim: boolean;
+    remind: 'idle' | 'busy' | 'done';
+    onRemind?: () => void;
+}) {
     const body = (
         <>
             <span className="tv-row-time">{clock(entry.iso)}</span>
@@ -155,6 +174,18 @@ function Row({ entry, dim }: { entry: Entry; dim: boolean }) {
                 </a>
             ) : (
                 <span className="tv-row-body">{body}</span>
+            )}
+            {onRemind && (
+                <button
+                    type="button"
+                    className={remind === 'done' ? 'tv-bell is-on' : 'tv-bell'}
+                    aria-pressed={remind === 'done'}
+                    aria-label={remind === 'done' ? 'إلغاء التذكير' : 'ذكّرني قبل البدء'}
+                    onClick={onRemind}
+                    disabled={remind === 'busy'}
+                >
+                    {remind === 'busy' ? '…' : remind === 'done' ? 'تم' : 'ذكّرني'}
+                </button>
             )}
         </li>
     );
@@ -198,6 +229,9 @@ function ChannelView({
     stale,
     fav,
     onFav,
+    reminded,
+    busyId,
+    onRemind,
 }: {
     channel: ViewChannel;
     now: number;
@@ -205,6 +239,9 @@ function ChannelView({
     stale: boolean;
     fav: boolean;
     onFav: () => void;
+    reminded: Set<string>;
+    busyId: string | null;
+    onRemind?: (e: Entry) => void;
 }) {
     const base = channel.days[dayFor(channel.days, now)];
     const baseKey = base && base.entries.length ? base.entries[0].iso.slice(0, 10) : '';
@@ -311,7 +348,21 @@ function ChannelView({
                     </p>
                     <ul className="tv-list" ref={listRef}>
                         {rest.map((e) => (
-                            <Row key={e.iso + e.title} entry={e} dim={!trusted || stale} />
+                            <Row
+                                key={e.iso + e.title}
+                                entry={e}
+                                dim={!trusted || stale}
+                                remind={
+                                    busyId === reminderFor(e.iso, e.title, channel.name).id
+                                        ? 'busy'
+                                        : reminded.has(reminderFor(e.iso, e.title, channel.name).id)
+                                          ? 'done'
+                                          : 'idle'
+                                }
+                                onRemind={
+                                    onRemind && !stale ? () => onRemind(e) : undefined
+                                }
+                            />
                         ))}
                     </ul>
                 </div>
@@ -750,6 +801,39 @@ export function App() {
 
     const sourceNote = data.source === 'network' ? '' : data.source === 'cache' ? ' · من الذاكرة' : ' · نسخة التطبيق';
 
+    const [reminders, setReminders] = useState<Reminder[]>(loadReminders);
+    const [busyId, setBusyId] = useState<string | null>(null);
+    const [note, setNote] = useState<string | null>(null);
+
+    // The push key and the service worker are fetched at launch so the tap itself does
+    // no slow work: Safari only shows the permission prompt inside the gesture.
+    useEffect(() => {
+        primeReminders();
+    }, []);
+
+    useEffect(() => {
+        if (!note) return;
+        const t = window.setTimeout(() => setNote(null), 8000);
+        return () => window.clearTimeout(t);
+    }, [note]);
+
+    const onRemind = async (entry: Entry) => {
+        const r = reminderFor(entry.iso, entry.title, channel.name);
+        if (reminders.some((x) => x.id === r.id)) {
+            await cancelReminder(r);
+            setReminders(loadReminders());
+            setNote('اتشال التذكير.');
+            return;
+        }
+        setBusyId(r.id);
+        const result = await addReminder(r);
+        setBusyId(null);
+        setReminders(loadReminders());
+        setNote(resultMessage(result));
+    };
+
+    const remindedIds = new Set(reminders.map((r) => r.id));
+
     const liveOpen =
         detail?.kind === 'live' ? liveChannels.find((l) => l.id === detail.id) || null : null;
     const seriesOpen =
@@ -775,6 +859,12 @@ export function App() {
                 </h1>
                 <p className="tv-stamp">{clock(data.generatedAt)}</p>
             </header>
+
+            {note && (
+                <div className="tv-note" role="status">
+                    {note}
+                </div>
+            )}
 
             {(stale || cov.softOld) && (
                 <div className={stale ? 'tv-stale is-hard' : 'tv-stale'} role="status">
@@ -818,6 +908,9 @@ export function App() {
                         stale={stale}
                         fav={favs.includes(channel.id)}
                         onFav={() => toggleFav(channel.id)}
+                        reminded={remindedIds}
+                        busyId={busyId}
+                        onRemind={onRemind}
                     />
                 </>
             )}
@@ -888,6 +981,8 @@ export function App() {
                         stale={stale}
                         fav={false}
                         onFav={() => {}}
+                        reminded={remindedIds}
+                        busyId={busyId}
                     />
                 </>
             )}

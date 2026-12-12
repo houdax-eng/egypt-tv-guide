@@ -1,0 +1,220 @@
+// NowOn reminders worker.
+//
+// Holds one reminder per programme a reader taps «ذكّرني» on, and sends a Web Push a few
+// minutes before it starts. The browser cannot schedule a notification on the phone, so
+// this is the smallest thing that can: one worker, one KV namespace, one cron a minute.
+//
+// Routes:
+//   GET  /vapid-key  -> { key }        the public key the app subscribes with
+//   POST /subscribe  -> { ok, id }     { subscription, reminder }
+//   POST /cancel     -> { ok }         { id }
+//   GET  /health     -> { ok, pending }
+//   cron             -> sends everything now due, deletes it, prunes dead subscriptions
+//
+// Secrets: VAPID_PRIVATE_KEY (base64url, 32-byte P-256 scalar), VAPID_SUBJECT (mailto:...).
+// Vars:    VAPID_PUBLIC_KEY (base64url, uncompressed P-256 point), APP_ORIGIN (CORS).
+
+const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' };
+
+const b64uToBytes = (s) => {
+    const pad = '='.repeat((4 - (s.length % 4)) % 4);
+    const raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+};
+const bytesToB64u = (b) =>
+    btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const concat = (...parts) => {
+    const len = parts.reduce((n, p) => n + p.length, 0);
+    const out = new Uint8Array(len);
+    let at = 0;
+    for (const p of parts) {
+        out.set(p, at);
+        at += p.length;
+    }
+    return out;
+};
+
+async function hkdf(ikm, salt, info, length) {
+    const key = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, key, length * 8);
+    return new Uint8Array(bits);
+}
+
+// VAPID: an ES256 JWT for the push service, signed with the private key.
+async function vapidHeaders(endpoint, env) {
+    const aud = new URL(endpoint).origin;
+    const header = bytesToB64u(new TextEncoder().encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
+    const exp = Math.floor(Date.now() / 1000) + 12 * 3600;
+    const claims = bytesToB64u(
+        new TextEncoder().encode(JSON.stringify({ aud, exp, sub: env.VAPID_SUBJECT || 'mailto:noreply@example.com' }))
+    );
+    const unsigned = `${header}.${claims}`;
+    // The stored secret is the raw private scalar; wrap it as a JWK for WebCrypto.
+    const pub = b64uToBytes(env.VAPID_PUBLIC_KEY);
+    const jwk = {
+        kty: 'EC',
+        crv: 'P-256',
+        d: env.VAPID_PRIVATE_KEY,
+        x: bytesToB64u(pub.slice(1, 33)),
+        y: bytesToB64u(pub.slice(33, 65)),
+    };
+    const key = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+    const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(unsigned));
+    const jwt = `${unsigned}.${bytesToB64u(sig)}`;
+    return { Authorization: `vapid t=${jwt}, k=${env.VAPID_PUBLIC_KEY}`, TTL: '600' };
+}
+
+// RFC 8291 aes128gcm body for a single record.
+async function encryptPayload(subscription, message) {
+    const uaPublic = b64uToBytes(subscription.keys.p256dh);
+    const authSecret = b64uToBytes(subscription.keys.auth);
+    const as = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+    const asPublic = new Uint8Array(await crypto.subtle.exportKey('raw', as.publicKey));
+    const uaKey = await crypto.subtle.importKey('raw', uaPublic, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+    const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, as.privateKey, 256));
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const ikm = await hkdf(shared, authSecret, concat(new TextEncoder().encode('WebPush: info\x00'), uaPublic, asPublic), 32);
+    const cek = await hkdf(ikm, salt, new TextEncoder().encode('Content-Encoding: aes128gcm\x00'), 16);
+    const nonce = await hkdf(ikm, salt, new TextEncoder().encode('Content-Encoding: nonce\x00'), 12);
+    const plaintext = concat(new TextEncoder().encode(JSON.stringify(message)), new Uint8Array([2]));
+    const key = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+    const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, plaintext));
+    const rs = new Uint8Array(4);
+    new DataView(rs.buffer).setUint32(0, 4096);
+    return concat(salt, rs, new Uint8Array([asPublic.length]), asPublic, sealed);
+}
+
+async function sendPush(subscription, message, env) {
+    const body = await encryptPayload(subscription, message);
+    const headers = {
+        ...(await vapidHeaders(subscription.endpoint, env)),
+        'content-encoding': 'aes128gcm',
+        'content-type': 'application/octet-stream',
+    };
+    const res = await fetch(subscription.endpoint, { method: 'POST', headers, body });
+    return res.status;
+}
+
+const cors = (env) => ({
+    'access-control-allow-origin': env.APP_ORIGIN || '*',
+    'access-control-allow-methods': 'GET,POST,OPTIONS',
+    'access-control-allow-headers': 'content-type',
+});
+
+const subKey = (endpoint) => `sub:${endpoint}`;
+
+async function readJson(req) {
+    try {
+        return await req.json();
+    } catch {
+        return null;
+    }
+}
+
+export default {
+    async fetch(request, env) {
+        const url = new URL(request.url);
+        if (request.method === 'OPTIONS') return new Response(null, { headers: cors(env) });
+
+        if (url.pathname === '/vapid-key' && request.method === 'GET') {
+            return new Response(JSON.stringify({ key: env.VAPID_PUBLIC_KEY }), { headers: { ...JSON_HEADERS, ...cors(env) } });
+        }
+
+        if (url.pathname === '/health' && request.method === 'GET') {
+            const list = await env.REMINDERS.list({ prefix: 'rem:', limit: 1000 });
+            return new Response(JSON.stringify({ ok: true, pending: list.keys.length }), {
+                headers: { ...JSON_HEADERS, ...cors(env) },
+            });
+        }
+
+        if (url.pathname === '/subscribe' && request.method === 'POST') {
+            const body = await readJson(request);
+            const sub = body && body.subscription;
+            const reminder = body && body.reminder;
+            if (!sub || !sub.endpoint || !sub.keys || !reminder || !reminder.id || !reminder.startIso) {
+                return new Response(JSON.stringify({ ok: false, error: 'bad request' }), {
+                    status: 400,
+                    headers: { ...JSON_HEADERS, ...cors(env) },
+                });
+            }
+            const start = +new Date(reminder.startIso);
+            if (!Number.isFinite(start) || start < Date.now()) {
+                return new Response(JSON.stringify({ ok: false, error: 'reminder is in the past' }), {
+                    status: 400,
+                    headers: { ...JSON_HEADERS, ...cors(env) },
+                });
+            }
+            await env.REMINDERS.put(subKey(sub.endpoint), JSON.stringify(sub));
+            await env.REMINDERS.put(
+                `rem:${reminder.id}`,
+                JSON.stringify({ reminder, endpoint: sub.endpoint }),
+                { expirationTtl: Math.max(60, Math.ceil((start - Date.now()) / 1000) + 86400) }
+            );
+            return new Response(JSON.stringify({ ok: true, id: reminder.id }), {
+                headers: { ...JSON_HEADERS, ...cors(env) },
+            });
+        }
+
+        if (url.pathname === '/cancel' && request.method === 'POST') {
+            const body = await readJson(request);
+            if (!body || !body.id) {
+                return new Response(JSON.stringify({ ok: false, error: 'bad request' }), {
+                    status: 400,
+                    headers: { ...JSON_HEADERS, ...cors(env) },
+                });
+            }
+            await env.REMINDERS.delete(`rem:${body.id}`);
+            return new Response(JSON.stringify({ ok: true }), { headers: { ...JSON_HEADERS, ...cors(env) } });
+        }
+
+        return new Response(JSON.stringify({ ok: false, error: 'not found' }), {
+            status: 404,
+            headers: { ...JSON_HEADERS, ...cors(env) },
+        });
+    },
+
+    async scheduled(event, env, ctx) {
+        const now = Date.now();
+        const list = await env.REMINDERS.list({ prefix: 'rem:', limit: 1000 });
+        for (const key of list.keys) {
+            const raw = await env.REMINDERS.get(key.name);
+            if (!raw) continue;
+            const { reminder, endpoint } = JSON.parse(raw);
+            const start = +new Date(reminder.startIso);
+            const due = start - (reminder.leadMin || 5) * 60000;
+            if (due > now) continue;
+            if (now > start + 30 * 60000) {
+                await env.REMINDERS.delete(key.name);
+                continue;
+            }
+            const sub = await env.REMINDERS.get(subKey(endpoint));
+            if (!sub) {
+                await env.REMINDERS.delete(key.name);
+                continue;
+            }
+            const minutes = Math.max(1, Math.round((start - now) / 60000));
+            try {
+                const status = await sendPush(
+                    JSON.parse(sub),
+                    {
+                        title: reminder.title,
+                        body: `على ${reminder.channel} بعد ${minutes} دقيقة`,
+                        tag: reminder.id,
+                        url: './',
+                    },
+                    env
+                );
+                if (status === 404 || status === 410) {
+                    await env.REMINDERS.delete(subKey(endpoint));
+                    await env.REMINDERS.delete(key.name);
+                } else if (status >= 200 && status < 300) {
+                    await env.REMINDERS.delete(key.name);
+                }
+            } catch {
+                // Leave it for the next minute; it is deleted once it is well past due.
+            }
+        }
+    },
+};
