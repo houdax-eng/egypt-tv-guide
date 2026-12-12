@@ -29,6 +29,17 @@ jobs:
       - name: Sync web assets
         run: npx cap sync android
 
+      - name: Theme, label and full-screen setup
+        run: python3 scripts/patch-android.py
+
+      - name: Verify the wrapper loads bundled assets
+        run: |
+          if grep -q '"server"' android/app/src/main/assets/capacitor.config.json; then
+            echo "capacitor.config.json has a server.url"; exit 1
+          fi
+          test -f android/app/src/main/assets/public/index.html
+          grep -o 'android:label="[^"]*"' android/app/src/main/AndroidManifest.xml
+
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
 

@@ -2,7 +2,9 @@
   "appId": "com.mahmoud.tvguide",
   "appName": "NowOn",
   "webDir": "docs",
+  "backgroundColor": "#0b0e13",
   "android": {
-    "allowMixedContent": false
+    "allowMixedContent": false,
+    "backgroundColor": "#0b0e13"
   }
 }
