@@ -438,15 +438,30 @@ function RamadanView() {
             <p className="tv-section">رمضان</p>
             {ramadanSeries.length ? (
                 <ul className="tv-ramadan">
-                    {ramadanSeries.map((s) => (
-                        <li key={s.title + s.channel} className="tv-ramadan-item">
-                            <span className="tv-ramadan-title">{s.title}</span>
-                            <span className="tv-ramadan-meta">
-                                {s.channel} · {s.time}
-                            </span>
-                            <span className={s.status === 'مؤكد' ? 'tv-badge is-ok' : 'tv-badge'}>{s.status}</span>
-                        </li>
-                    ))}
+                    {ramadanSeries.map((s) => {
+                        const facts: [string, string][] = [];
+                        if (s.channels && s.channels.length) facts.push(['القنوات', s.channels.join(' · ')]);
+                        if (s.episodes) facts.push(['عدد الحلقات', `${s.episodes} حلقة`]);
+                        if (s.writer) facts.push(['تأليف', s.writer]);
+                        if (s.director) facts.push(['إخراج', s.director]);
+                        if (s.production) facts.push(['إنتاج', s.production]);
+                        return (
+                            <li key={s.title} className="tv-ramadan-card">
+                                <div className="tv-ramadan-head">
+                                    <h2 className="tv-ramadan-title">{s.title}</h2>
+                                    {s.time ? <span className="tv-ramadan-time">{s.time}</span> : null}
+                                </div>
+                                <dl className="tv-ramadan-facts">
+                                    {facts.map(([label, value]) => (
+                                        <div key={label} className="tv-ramadan-row">
+                                            <dt>{label}</dt>
+                                            <dd>{value}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            </li>
+                        );
+                    })}
                 </ul>
             ) : (
                 <div className="tv-empty">

@@ -555,18 +555,27 @@ html { -webkit-text-size-adjust: 100%; }
 .tv-terr-name { flex: 1 1 auto; }
 .tv-terr-hint { margin: 0 0 10px; font-size: 13px; color: var(--tv-muted); line-height: 1.6; }
 
-.tv-ramadan { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.tv-ramadan-item {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 2px 10px;
-    padding: 12px;
+.tv-ramadan { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tv-ramadan-card {
+    padding: 14px;
     border: 1px solid var(--tv-line);
-    border-radius: 12px;
+    border-radius: 14px;
     background: var(--tv-card);
 }
-.tv-ramadan-title { font-size: 15px; font-weight: 600; }
-.tv-ramadan-meta { grid-column: 1; font-size: 12.5px; color: var(--tv-muted); }
+.tv-ramadan-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.tv-ramadan-title { margin: 0; font-size: 17px; font-weight: 700; }
+.tv-ramadan-time { flex: 0 0 auto; font-size: 12.5px; color: var(--tv-muted); }
+.tv-ramadan-facts { margin: 0; display: grid; gap: 6px; }
+.tv-ramadan-row { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: start; }
+.tv-ramadan-row dt { margin: 0; font-size: 12.5px; color: var(--tv-muted); }
+.tv-ramadan-row dd { margin: 0; font-size: 13.5px; line-height: 1.55; }
+
 .tv-badge {
     grid-row: 1 / span 2;
     align-self: center;
