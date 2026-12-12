@@ -432,31 +432,18 @@ function TerrestrialView({ onOpen }: { onOpen: (id: string) => void }) {
     );
 }
 
+// The Ramadan tab: one poster per series with the name underneath. Channels are
+// left out on purpose until the posters agree on them, so there is no channel
+// filter here either.
 function RamadanView({ onOpen }: { onOpen: (id: string) => void }) {
-    const [ch, setCh] = useState('الكل');
-    const chans = ['الكل', ...Array.from(new Set(ramadanSeries.flatMap((s) => s.channels || [])))];
-    const list = ch === 'الكل' ? ramadanSeries : ramadanSeries.filter((s) => (s.channels || []).includes(ch));
     return (
         <div className="tv-home">
             <p className="tv-section">رمضان</p>
             {ramadanSeries.length ? (
                 <>
-                    <nav className="tv-countries" aria-label="القنوات">
-                        {chans.map((c) => (
-                            <button
-                                key={c}
-                                type="button"
-                                className={c === ch ? 'tv-country is-on' : 'tv-country'}
-                                aria-pressed={c === ch}
-                                onClick={() => setCh(c)}
-                            >
-                                {c}
-                            </button>
-                        ))}
-                    </nav>
-                    <p className="tv-ram-count">{list.length} مسلسل</p>
+                    <p className="tv-ram-count">{ramadanSeries.length} مسلسل</p>
                     <ul className="tv-ramadan">
-                        {list.map((s) => (
+                        {ramadanSeries.map((s) => (
                             <li key={s.id}>
                                 <button type="button" className="tv-ram-card" onClick={() => onOpen(s.id)}>
                                     <span className="tv-ram-shot">
@@ -482,7 +469,6 @@ function RamadanView({ onOpen }: { onOpen: (id: string) => void }) {
 // first, then the facts that used to sit on the card, read off the poster itself.
 function SeriesView({ series }: { series: RamadanSeries }) {
     const facts: [string, string][] = [];
-    if (series.channels && series.channels.length) facts.push(['القنوات', series.channels.join(' · ')]);
     if (series.episodes) facts.push(['عدد الحلقات', `${series.episodes} حلقة`]);
     facts.push(...series.facts);
     return (

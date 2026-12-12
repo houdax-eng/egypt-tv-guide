@@ -3,6 +3,9 @@
 // state rather than inventing titles. Every fact below is read off that series'
 // own poster, so a label the poster does not carry is simply absent.
 //
+// Channels are deliberately not stored here: the posters disagree about them,
+// so the app shows no channel line and no channel filter until that is settled.
+//
 // The poster image lives at site/ramadan/<id>.jpg and is served as ramadan/<id>.jpg.
 // id is the image hash, so replacing one poster is just overwriting that file:
 // no code changes, and the swap shows up on the next load.
@@ -11,7 +14,6 @@ export type RamadanSeries = {
     id: string;
     title: string;
     poster: string;
-    channels?: string[];
     episodes?: number;
     facts: [string, string][];
 };
@@ -21,7 +23,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "b707b896",
         title: "بنت إمبارح",
         poster: "ramadan/b707b896.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "منة لطفي"],
@@ -33,7 +34,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "f4973d35",
         title: "ميس هناء",
         poster: "ramadan/f4973d35.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "إياد صالح"],
@@ -45,7 +45,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "84a81b37",
         title: "ديجا",
         poster: "ramadan/84a81b37.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "ورشة سرد (مريم نعوم)"],
@@ -57,7 +56,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "db1e85d7",
         title: "قريب غريب",
         poster: "ramadan/db1e85d7.jpg",
-        channels: ["MBC", "MBC دراما", "MBC 2"],
         episodes: 15,
         facts: [
             ["تأليف", "نجلاء الحديني"],
@@ -69,7 +67,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "245aaa8d",
         title: "من الشك لليقين",
         poster: "ramadan/245aaa8d.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 30,
         facts: [
             ["معالجة درامية", "محمد هشام عبية"],
@@ -81,7 +78,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "9cd58101",
         title: "بدون سكر",
         poster: "ramadan/9cd58101.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "محمد ناير"],
@@ -93,7 +89,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "1966c43a",
         title: "بأي تمن",
         poster: "ramadan/1966c43a.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "غادة عبدالعالم"],
@@ -105,7 +100,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "3dbac14f",
         title: "ونس",
         poster: "ramadan/3dbac14f.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "محمود حمدان"],
@@ -117,7 +111,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "13c7c14c",
         title: "القناع",
         poster: "ramadan/13c7c14c.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "محمد السوري"],
@@ -129,7 +122,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "418d460e",
         title: "نجم الموسم",
         poster: "ramadan/418d460e.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "ورشة Exi (إشراف: أحمد فهمي)"],
@@ -141,7 +133,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "47fe0fd5",
         title: "خيوط من ذهب",
         poster: "ramadan/47fe0fd5.jpg",
-        channels: ["النهار", "النهار دراما"],
         episodes: 15,
         facts: [
             ["تأليف", "أيمن سلامة"],
@@ -153,7 +144,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "2abdbd1f",
         title: "المداح — أسطورة السبعة",
         poster: "ramadan/2abdbd1f.jpg",
-        channels: ["MBC", "MBC دراما", "MBC 2"],
         episodes: 30,
         facts: [
             ["تأليف", "أمين جمال ووليد أبو المجد وشريف يسري"],
@@ -165,7 +155,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "9b192bbd",
         title: "الظل — بين عالمين",
         poster: "ramadan/9b192bbd.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "عمرو سمير عاطف"],
@@ -199,7 +188,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "9f7b8e4a",
         title: "الخال والد",
         poster: "ramadan/9f7b8e4a.jpg",
-        channels: ["MBC", "MBC دراما", "MBC 2"],
         episodes: 15,
         facts: [
             ["تأليف", "أمين جمال"],
@@ -211,7 +199,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "5b4ce533",
         title: "شارع ناهيا",
         poster: "ramadan/5b4ce533.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "محمد الشواف"],
@@ -223,7 +210,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "183f7ba5",
         title: "نظرية طوسون",
         poster: "ramadan/183f7ba5.jpg",
-        channels: ["النهار", "النهار دراما"],
         episodes: 15,
         facts: [
             ["إنتاج", "MGR / ممدوح شاهين"],
@@ -234,7 +220,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "123d02ca",
         title: "ع السكة",
         poster: "ramadan/123d02ca.jpg",
-        channels: ["MBC", "MBC دراما", "MBC 2"],
         episodes: 15,
         facts: [
             ["تأليف", "ريم القماش"],
@@ -246,7 +231,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "400d37f8",
         title: "من حبي فيك",
         poster: "ramadan/400d37f8.jpg",
-        channels: ["MBC", "MBC دراما", "MBC 2"],
         episodes: 15,
         facts: [
             ["تأليف", "محمد رجاء"],
@@ -258,7 +242,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "d767199c",
         title: "لا تسقط بالتقادم",
         poster: "ramadan/d767199c.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "عمرو أبو زيد + أحمد هشام"],
@@ -270,7 +253,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "c835e939",
         title: "حليمة جبران",
         poster: "ramadan/c835e939.jpg",
-        channels: ["MBC", "MBC دراما", "MBC 2"],
         episodes: 30,
         facts: [
             ["تأليف", "مهاب طارق"],
@@ -282,7 +264,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "c94985d0",
         title: "اعتراف",
         poster: "ramadan/c94985d0.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "كريم فهمي"],
@@ -294,7 +275,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "7a589a4b",
         title: "قاصد طريق",
         poster: "ramadan/7a589a4b.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "عبدالرحيم كمال"],
@@ -306,7 +286,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "8e267cb9",
         title: "الصور الخاصة لمريم",
         poster: "ramadan/8e267cb9.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "ورشة سرد (مريم نعوم)"],
@@ -318,7 +297,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "00b6894f",
         title: "180",
         poster: "ramadan/00b6894f.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "محمد حجاب"],
@@ -330,7 +308,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "f2596a22",
         title: "في حتة تانية",
         poster: "ramadan/f2596a22.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "محمد رجاء"],
@@ -342,7 +319,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "7abc7202",
         title: "الخاطبة",
         poster: "ramadan/7abc7202.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "يسر طاهر"],
@@ -354,7 +330,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "11e618bd",
         title: "حرب باردة",
         poster: "ramadan/11e618bd.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "محمد سيد بشير"],
@@ -366,7 +341,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "e44f689e",
         title: "سلطان الديب",
         poster: "ramadan/e44f689e.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 30,
         facts: [
             ["تأليف", "محمود حمدان"],
@@ -378,7 +352,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "18ab7e43",
         title: "روح وجسد",
         poster: "ramadan/18ab7e43.jpg",
-        channels: ["النهار", "النهار دراما"],
         episodes: 15,
         facts: [
             ["تأليف", "أمجد الشرقاوي + شادي محسن"],
@@ -390,7 +363,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "de16502e",
         title: "أبو الذهب — حكاية شمس وقمر",
         poster: "ramadan/de16502e.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 30,
         facts: [
             ["تأليف", "محمود حجاج"],
@@ -402,7 +374,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "9418b340",
         title: "تمكين",
         poster: "ramadan/9418b340.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 30,
         facts: [
             ["تأليف", "محمد سامي + خالد صلاح + أحمد حلبية + محمود فوزي"],
@@ -414,7 +385,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "8d4dea66",
         title: "مصلحة الجوازات",
         poster: "ramadan/8d4dea66.jpg",
-        channels: ["MBC", "MBC دراما", "MBC 2"],
         episodes: 15,
         facts: [
             ["تأليف", "أمين جمال"],
@@ -426,7 +396,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "335754c2",
         title: "17 متر",
         poster: "ramadan/335754c2.jpg",
-        channels: ["MBC", "MBC دراما", "MBC 2"],
         episodes: 15,
         facts: [
             ["تأليف", "مصطفي صقر + محمد عز + أحمد زكريا + إسلام عمار"],
@@ -438,7 +407,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "801a413f",
         title: "قلب شمس",
         poster: "ramadan/801a413f.jpg",
-        channels: ["المتحدة", "YANGO PLAY"],
         episodes: 16,
         facts: [
             ["تأليف وإخراج", "محمد سامي"],
@@ -449,7 +417,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "2c373b0c",
         title: "فرق شاسع",
         poster: "ramadan/2c373b0c.jpg",
-        channels: ["MBC", "MBC دراما", "MBC 2"],
         episodes: 15,
         facts: [
             ["تأليف", "وسام صبري"],
@@ -461,7 +428,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "5500e423",
         title: "نيللي وشريهان 2",
         poster: "ramadan/5500e423.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 30,
         facts: [
             ["تأليف", "كريم يوسف"],
@@ -473,7 +439,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "7a31a4a6",
         title: "كتف في كتف",
         poster: "ramadan/7a31a4a6.jpg",
-        channels: ["MBC", "MBC دراما", "MBC 2"],
         episodes: 15,
         facts: [
             ["تأليف", "مهاب طارق"],
@@ -485,7 +450,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "21df6248",
         title: "عشماوي",
         poster: "ramadan/21df6248.jpg",
-        channels: ["MBC", "MBC العراق", "MBC دراما", "MBC 2"],
         episodes: 30,
         facts: [
             ["تأليف", "محمد إسماعيل أمين"],
@@ -497,7 +461,6 @@ export const ramadanSeries: RamadanSeries[] = [
         id: "4b450d24",
         title: "الفلكي",
         poster: "ramadan/4b450d24.jpg",
-        channels: ["المتحدة", "WATCH IT"],
         episodes: 15,
         facts: [
             ["تأليف", "أحمد مراد + فاروق هاشم + مصطفي عمر"],
