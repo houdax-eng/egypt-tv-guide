@@ -39,6 +39,20 @@ five minutes, with the app's icon and name.
 On iPhone the same works, but only from the icon on the home screen: a Safari tab
 cannot receive push, so the app must be added to the home screen first.
 
+## Security
+
+- The worker only ever posts to a fixed list of push services over HTTPS, matched by exact
+  hostname (plus Apple's `*.push.apple.com`), and it never follows a redirect. A subscription
+  endpoint comes from the client, so without this the worker would fetch whatever URL it was
+  handed.
+- A reminder is keyed by the hash of the subscription endpoint, so two devices tapping the
+  same programme get two separate reminders.
+- Cancelling needs the endpoint and the per-reminder token the worker returned when it stored
+  it. Knowing a reminder id alone deletes nothing.
+- Reminder times are limited to the next 30 days, ids are sanitised, and one device may hold
+  at most 40 pending reminders.
+- `APP_ORIGIN` only sets the CORS header; it is not an access check, and nothing relies on it.
+
 ## Known limits
 
 - The cron runs every minute, so a reminder can land up to a minute late.

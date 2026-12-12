@@ -18,6 +18,12 @@ export type Reminder = {
     channel: string;
     startIso: string;
     leadMin: number;
+    // Filled in once the worker accepts it: which device it belongs to, and the token
+    // that proves this device may cancel it. Both stay on this phone.
+    endpoint?: string;
+    token?: string;
+    // The id the worker stored it under, when it differs from ours (it sanitises ids).
+    serverId?: string;
 };
 
 export type ReminderResult =
@@ -129,21 +135,38 @@ export async function addReminder(reminder: Reminder): Promise<ReminderResult> {
             body: JSON.stringify({ subscription: sub.toJSON(), reminder }),
         });
         if (!res.ok) return 'failed';
+        const body = (await res.json()) as { id?: string; cancelToken?: string };
+        // The token is this device's proof that it may cancel this reminder later, and the
+        // worker's id is the one it will look the reminder up by.
+        saveReminders([
+            ...loadReminders().filter((r) => r.id !== reminder.id),
+            {
+                ...reminder,
+                endpoint: sub.endpoint,
+                token: body.cancelToken || '',
+                serverId: body.id || reminder.id,
+            },
+        ]);
     } catch {
         return 'failed';
     }
-    saveReminders([...loadReminders().filter((r) => r.id !== reminder.id), reminder]);
     return 'ok';
 }
 
 export async function cancelReminder(reminder: Reminder): Promise<void> {
+    // The stored copy carries the endpoint and token the worker needs to accept a cancel.
+    const stored = loadReminders().find((r) => r.id === reminder.id) || reminder;
     forgetReminder(reminder.id);
-    if (!remindersLive) return;
+    if (!remindersLive || !stored.endpoint || !stored.token) return;
     try {
         await fetch(`${REMINDER_ENDPOINT}/cancel`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ id: reminder.id }),
+            body: JSON.stringify({
+                id: stored.serverId || stored.id,
+                endpoint: stored.endpoint,
+                cancelToken: stored.token,
+            }),
         });
     } catch {
         // The row is already cleared locally; the worker drops it once it is due.

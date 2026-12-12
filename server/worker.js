@@ -16,6 +16,29 @@
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' };
 
+// The only hosts we will ever POST to. A subscription's endpoint comes from the client,
+// so without this the worker would fetch whatever URL it was handed (SSRF). Exact hosts,
+// plus Apple's own push subdomains, which vary.
+const PUSH_HOSTS = new Set([
+    'fcm.googleapis.com',
+    'updates.push.services.mozilla.com',
+    'web.push.apple.com',
+]);
+
+function pushEndpointAllowed(raw) {
+    let url;
+    try {
+        url = new URL(String(raw));
+    } catch {
+        return false;
+    }
+    if (url.protocol !== 'https:') return false;
+    if (url.username || url.password) return false;
+    if (url.port && url.port !== '443') return false;
+    const host = url.hostname.toLowerCase();
+    return PUSH_HOSTS.has(host) || host.endsWith('.push.apple.com');
+}
+
 const b64uToBytes = (s) => {
     const pad = '='.repeat((4 - (s.length % 4)) % 4);
     const raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
@@ -93,7 +116,9 @@ async function sendPush(subscription, message, env) {
         'content-encoding': 'aes128gcm',
         'content-type': 'application/octet-stream',
     };
-    const res = await fetch(subscription.endpoint, { method: 'POST', headers, body });
+    if (!pushEndpointAllowed(subscription.endpoint)) return 400;
+    const res = await fetch(subscription.endpoint, { method: 'POST', headers, body, redirect: 'manual' });
+    // A redirect is not a success and is never followed.
     return res.status;
 }
 
@@ -103,7 +128,20 @@ const cors = (env) => ({
     'access-control-allow-headers': 'content-type',
 });
 
-const subKey = (endpoint) => `sub:${endpoint}`;
+const MAX_PENDING_PER_DEVICE = 40;
+
+const sha256b64u = async (text) =>
+    bytesToB64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+const subKey = (hash) => `sub:${hash}`;
+const remKey = (hash, id) => `rem:${hash}:${id}`;
+const newToken = () => bytesToB64u(crypto.getRandomValues(new Uint8Array(24)));
+
+// Reminder ids come from the client, so keep them boring: no separators that could
+// collide with our key layout, no control characters, bounded length.
+function cleanId(raw) {
+    const id = String(raw || '').replace(/[\u0000-\u001f:|]/g, '').trim();
+    return id.length >= 3 && id.length <= 160 ? id : '';
+}
 
 async function readJson(req) {
     try {
@@ -133,39 +171,82 @@ export default {
             const body = await readJson(request);
             const sub = body && body.subscription;
             const reminder = body && body.reminder;
-            if (!sub || !sub.endpoint || !sub.keys || !reminder || !reminder.id || !reminder.startIso) {
+            const id = reminder && cleanId(reminder.id);
+            if (!sub || !sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth || !id) {
                 return new Response(JSON.stringify({ ok: false, error: 'bad request' }), {
                     status: 400,
                     headers: { ...JSON_HEADERS, ...cors(env) },
                 });
             }
-            const start = +new Date(reminder.startIso);
-            if (!Number.isFinite(start) || start < Date.now()) {
-                return new Response(JSON.stringify({ ok: false, error: 'reminder is in the past' }), {
+            if (!pushEndpointAllowed(sub.endpoint)) {
+                return new Response(JSON.stringify({ ok: false, error: 'unsupported push service' }), {
                     status: 400,
                     headers: { ...JSON_HEADERS, ...cors(env) },
                 });
             }
-            await env.REMINDERS.put(subKey(sub.endpoint), JSON.stringify(sub));
+            const start = +new Date(reminder.startIso);
+            const lead = Number(reminder.leadMin);
+            if (!Number.isFinite(start) || start < Date.now() || start > Date.now() + 30 * 86400000) {
+                return new Response(JSON.stringify({ ok: false, error: 'reminder time out of range' }), {
+                    status: 400,
+                    headers: { ...JSON_HEADERS, ...cors(env) },
+                });
+            }
+            const hash = await sha256b64u(sub.endpoint);
+            const pending = await env.REMINDERS.list({ prefix: `rem:${hash}:`, limit: MAX_PENDING_PER_DEVICE + 1 });
+            if (pending.keys.length >= MAX_PENDING_PER_DEVICE) {
+                return new Response(JSON.stringify({ ok: false, error: 'too many reminders' }), {
+                    status: 429,
+                    headers: { ...JSON_HEADERS, ...cors(env) },
+                });
+            }
+            const cancelToken = newToken();
+            await env.REMINDERS.put(subKey(hash), JSON.stringify(sub));
             await env.REMINDERS.put(
-                `rem:${reminder.id}`,
-                JSON.stringify({ reminder, endpoint: sub.endpoint }),
+                remKey(hash, id),
+                JSON.stringify({
+                    reminder: {
+                        id,
+                        title: String(reminder.title || '').slice(0, 120),
+                        channel: String(reminder.channel || '').slice(0, 80),
+                        startIso: new Date(start).toISOString(),
+                        leadMin: Number.isFinite(lead) ? Math.min(60, Math.max(0, Math.round(lead))) : 5,
+                    },
+                    endpoint: sub.endpoint,
+                    cancelToken,
+                }),
                 { expirationTtl: Math.max(60, Math.ceil((start - Date.now()) / 1000) + 86400) }
             );
-            return new Response(JSON.stringify({ ok: true, id: reminder.id }), {
+            return new Response(JSON.stringify({ ok: true, id, cancelToken }), {
                 headers: { ...JSON_HEADERS, ...cors(env) },
             });
         }
 
         if (url.pathname === '/cancel' && request.method === 'POST') {
             const body = await readJson(request);
-            if (!body || !body.id) {
+            const id = body && cleanId(body.id);
+            const endpoint = body && body.endpoint;
+            const token = body && body.cancelToken;
+            if (!id || !endpoint || !token || !pushEndpointAllowed(endpoint)) {
                 return new Response(JSON.stringify({ ok: false, error: 'bad request' }), {
                     status: 400,
                     headers: { ...JSON_HEADERS, ...cors(env) },
                 });
             }
-            await env.REMINDERS.delete(`rem:${body.id}`);
+            const hash = await sha256b64u(endpoint);
+            const raw = await env.REMINDERS.get(remKey(hash, id));
+            if (!raw) {
+                // Already gone, or never ours: nothing to say and nothing to delete.
+                return new Response(JSON.stringify({ ok: true }), { headers: { ...JSON_HEADERS, ...cors(env) } });
+            }
+            const record = JSON.parse(raw);
+            if (record.cancelToken !== token) {
+                return new Response(JSON.stringify({ ok: false, error: 'forbidden' }), {
+                    status: 403,
+                    headers: { ...JSON_HEADERS, ...cors(env) },
+                });
+            }
+            await env.REMINDERS.delete(remKey(hash, id));
             return new Response(JSON.stringify({ ok: true }), { headers: { ...JSON_HEADERS, ...cors(env) } });
         }
 
@@ -182,6 +263,10 @@ export default {
             const raw = await env.REMINDERS.get(key.name);
             if (!raw) continue;
             const { reminder, endpoint } = JSON.parse(raw);
+            if (!pushEndpointAllowed(endpoint)) {
+                await env.REMINDERS.delete(key.name);
+                continue;
+            }
             const start = +new Date(reminder.startIso);
             const due = start - (reminder.leadMin || 5) * 60000;
             if (due > now) continue;
@@ -189,7 +274,7 @@ export default {
                 await env.REMINDERS.delete(key.name);
                 continue;
             }
-            const sub = await env.REMINDERS.get(subKey(endpoint));
+            const sub = await env.REMINDERS.get(subKey(await sha256b64u(endpoint)));
             if (!sub) {
                 await env.REMINDERS.delete(key.name);
                 continue;
@@ -207,7 +292,7 @@ export default {
                     env
                 );
                 if (status === 404 || status === 410) {
-                    await env.REMINDERS.delete(subKey(endpoint));
+                    await env.REMINDERS.delete(subKey(await sha256b64u(endpoint)));
                     await env.REMINDERS.delete(key.name);
                 } else if (status >= 200 && status < 300) {
                     await env.REMINDERS.delete(key.name);
