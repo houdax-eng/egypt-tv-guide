@@ -5,7 +5,7 @@ Writes src/data.ts; then run scripts/make-schedule-json.py to rebuild the feed.
 
 Reads elcinema.com channel pages, writes src/data.ts.
 """
-import base64, os, re, html, json, subprocess, sys
+import base64, os, re, html, json, subprocess, sys, time
 from datetime import datetime, timedelta, timezone
 
 PROJECT = os.environ.get('TVGUIDE_PROJECT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -148,13 +148,21 @@ def main():
 
     def grab(row):
         cid = row[0]
-        p = subprocess.run(['curl', '-sS', '-m', '40', '-A', UA,
-                            'https://elcinema.com/tvguide/%d/' % cid], capture_output=True)
-        return cid, p.stdout.decode('utf-8', 'replace')
+        url = 'https://elcinema.com/tvguide/%d/' % cid
+        body = ''
+        # elcinema answers a burst of parallel requests with short or empty pages,
+        # so each channel gets a few tries before it counts as missing.
+        for attempt in range(3):
+            p = subprocess.run(['curl', '-sS', '-m', '40', '-A', UA, url], capture_output=True)
+            body = p.stdout.decode('utf-8', 'replace')
+            if len(body) > 5000:
+                return cid, body
+            time.sleep(2 + attempt * 3)
+        return cid, body
 
     from concurrent.futures import ThreadPoolExecutor
     pages = {}
-    with ThreadPoolExecutor(max_workers=6) as ex:
+    with ThreadPoolExecutor(max_workers=3) as ex:
         for cid, h in ex.map(grab, CHANNELS):
             pages[cid] = h
 
@@ -179,6 +187,14 @@ def main():
         out.append(dict(id=cid, name=name, sub=sub, stream=stream, country=country,
                         offsetMin=OFFSETS.get(cid, 0), source=source, trust=trust, logo=logo,
                         url='https://elcinema.com/tvguide/%d/' % cid, days=days))
+
+    # A run that lost a chunk of the channels must not publish: the previous feed
+    # is better than a grid missing a quarter of the list.
+    need = max(1, int(len(CHANNELS) * 0.9))
+    if len(out) < need:
+        print('FAIL: only %d of %d channels came back (need %d). data.ts left untouched.'
+              % (len(out), len(CHANNELS), need), file=sys.stderr)
+        sys.exit(1)
 
     ts = 'export type Entry = { iso: string; dur: number; title: string; kind: string; work: string | null };\n'
     ts += 'export type Day = { label: string; entries: Entry[] };\n'
