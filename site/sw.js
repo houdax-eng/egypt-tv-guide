@@ -1,6 +1,6 @@
 /* Offline shell for the Egyptian TV guide.
    Cache-first for the shell, network-first for page loads with a cached fallback. */
-const CACHE = 'tvguide-v1';
+const CACHE = 'tvguide-v2';
 const SHELL = [
   './',
   './index.html',
@@ -27,19 +27,29 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Page loads, scripts and styles go to the network first so a new build shows up
+// immediately; the cache is the offline fallback. Icons are cache-first.
+const NETWORK_FIRST = /\.(js|css|webmanifest)$/;
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
 
-  if (req.mode === 'navigate') {
+  const networkFirst = req.mode === 'navigate' || NETWORK_FIRST.test(new URL(req.url).pathname);
+
+  if (networkFirst) {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(req, copy));
+          }
           return res;
         })
-        .catch(() => caches.match('./index.html').then((hit) => hit || caches.match('./')))
+        .catch(() =>
+          caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))
+        )
     );
     return;
   }
