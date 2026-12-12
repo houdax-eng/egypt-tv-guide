@@ -5,7 +5,7 @@
 // configured the app says so instead of pretending a reminder exists.
 
 // Filled in when the worker is deployed. Empty means reminders are not live yet.
-export const REMINDER_ENDPOINT = '';
+export const REMINDER_ENDPOINT = 'https://nowon-reminders.houda-x.workers.dev';
 
 export const remindersLive = REMINDER_ENDPOINT !== '';
 

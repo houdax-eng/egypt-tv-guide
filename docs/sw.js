@@ -1,6 +1,6 @@
 /* Offline shell for the Egyptian TV guide.
    Cache-first for the shell, network-first for page loads with a cached fallback. */
-const CACHE = 'tvguide-v8';
+const CACHE = 'tvguide-v9';
 const SHELL = [
   './',
   './index.html',
@@ -82,6 +82,12 @@ self.addEventListener('push', (event) => {
   } catch {
     data = {};
   }
+  event.waitUntil(
+    // Tell any open page that a push arrived, so the app can confirm delivery while testing.
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const client of list) client.postMessage({ type: 'nowon-push', title: data.title, body: data.body });
+    })
+  );
   event.waitUntil(
     self.registration.showNotification(data.title || 'NowOn', {
       body: data.body || 'برنامج على القناة بعد شوية.',
