@@ -8,6 +8,7 @@ import {
     loadReminders,
     primeReminders,
     reminderFor,
+    remindersSupported,
     resultMessage,
     type Reminder,
 } from './reminders';
@@ -814,6 +815,9 @@ export function App() {
 
     const sourceNote = data.source === 'network' ? '' : data.source === 'cache' ? ' · من الذاكرة' : ' · نسخة التطبيق';
 
+    // Only offer the button where a push can actually arrive (the site in a browser, not
+    // the WebView inside the APK).
+    const canRemind = remindersSupported();
     const [reminders, setReminders] = useState<Reminder[]>(loadReminders);
     const [busyId, setBusyId] = useState<string | null>(null);
     const [note, setNote] = useState<string | null>(null);
@@ -923,7 +927,7 @@ export function App() {
                         onFav={() => toggleFav(channel.id)}
                         reminded={remindedIds}
                         busyId={busyId}
-                        onRemind={onRemind}
+                        onRemind={canRemind ? onRemind : undefined}
                     />
                 </>
             )}

@@ -9,6 +9,13 @@ export const REMINDER_ENDPOINT = 'https://nowon-reminders.houda-x.workers.dev';
 
 export const remindersLive = REMINDER_ENDPOINT !== '';
 
+// A reminder is a Web Push, and a WebView does not have the Push API: Android's
+// WebView (which is what the installed APK runs in) has no PushManager at all, so the
+// APK can never receive one. The site in Chrome can, and so can the site added to the
+// home screen on iOS. The button is only offered where it can actually work.
+export const remindersSupported = () =>
+    typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window;
+
 const STORE_KEY = 'nowon.reminders.v1';
 const LEAD_MIN = 5;
 

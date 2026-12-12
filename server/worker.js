@@ -122,11 +122,24 @@ async function sendPush(subscription, message, env) {
     return res.status;
 }
 
-const cors = (env) => ({
-    'access-control-allow-origin': env.APP_ORIGIN || '*',
-    'access-control-allow-methods': 'GET,POST,OPTIONS',
-    'access-control-allow-headers': 'content-type',
-});
+// The hosted app, plus the origins a wrapped build uses. This only decides whether a
+// browser lets the response through; it is not an access check.
+const ALLOWED_ORIGINS = new Set([
+    'https://houdax-eng.github.io',
+    'https://localhost',
+    'capacitor://localhost',
+]);
+
+const cors = (request, env) => {
+    const origin = request.headers.get('Origin') || '';
+    const allowed = ALLOWED_ORIGINS.has(origin) ? origin : env.APP_ORIGIN || 'https://houdax-eng.github.io';
+    return {
+        'access-control-allow-origin': allowed,
+        'access-control-allow-methods': 'GET,POST,OPTIONS',
+        'access-control-allow-headers': 'content-type',
+        vary: 'Origin',
+    };
+};
 
 const MAX_PENDING_PER_DEVICE = 40;
 
@@ -154,16 +167,16 @@ async function readJson(req) {
 export default {
     async fetch(request, env) {
         const url = new URL(request.url);
-        if (request.method === 'OPTIONS') return new Response(null, { headers: cors(env) });
+        if (request.method === 'OPTIONS') return new Response(null, { headers: cors(request, env) });
 
         if (url.pathname === '/vapid-key' && request.method === 'GET') {
-            return new Response(JSON.stringify({ key: env.VAPID_PUBLIC_KEY }), { headers: { ...JSON_HEADERS, ...cors(env) } });
+            return new Response(JSON.stringify({ key: env.VAPID_PUBLIC_KEY }), { headers: { ...JSON_HEADERS, ...cors(request, env) } });
         }
 
         if (url.pathname === '/health' && request.method === 'GET') {
             const list = await env.REMINDERS.list({ prefix: 'rem:', limit: 1000 });
             return new Response(JSON.stringify({ ok: true, pending: list.keys.length }), {
-                headers: { ...JSON_HEADERS, ...cors(env) },
+                headers: { ...JSON_HEADERS, ...cors(request, env) },
             });
         }
 
@@ -175,13 +188,13 @@ export default {
             if (!sub || !sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth || !id) {
                 return new Response(JSON.stringify({ ok: false, error: 'bad request' }), {
                     status: 400,
-                    headers: { ...JSON_HEADERS, ...cors(env) },
+                    headers: { ...JSON_HEADERS, ...cors(request, env) },
                 });
             }
             if (!pushEndpointAllowed(sub.endpoint)) {
                 return new Response(JSON.stringify({ ok: false, error: 'unsupported push service' }), {
                     status: 400,
-                    headers: { ...JSON_HEADERS, ...cors(env) },
+                    headers: { ...JSON_HEADERS, ...cors(request, env) },
                 });
             }
             const start = +new Date(reminder.startIso);
@@ -189,7 +202,7 @@ export default {
             if (!Number.isFinite(start) || start < Date.now() || start > Date.now() + 30 * 86400000) {
                 return new Response(JSON.stringify({ ok: false, error: 'reminder time out of range' }), {
                     status: 400,
-                    headers: { ...JSON_HEADERS, ...cors(env) },
+                    headers: { ...JSON_HEADERS, ...cors(request, env) },
                 });
             }
             const hash = await sha256b64u(sub.endpoint);
@@ -197,7 +210,7 @@ export default {
             if (pending.keys.length >= MAX_PENDING_PER_DEVICE) {
                 return new Response(JSON.stringify({ ok: false, error: 'too many reminders' }), {
                     status: 429,
-                    headers: { ...JSON_HEADERS, ...cors(env) },
+                    headers: { ...JSON_HEADERS, ...cors(request, env) },
                 });
             }
             const cancelToken = newToken();
@@ -218,7 +231,7 @@ export default {
                 { expirationTtl: Math.max(60, Math.ceil((start - Date.now()) / 1000) + 86400) }
             );
             return new Response(JSON.stringify({ ok: true, id, cancelToken }), {
-                headers: { ...JSON_HEADERS, ...cors(env) },
+                headers: { ...JSON_HEADERS, ...cors(request, env) },
             });
         }
 
@@ -230,29 +243,29 @@ export default {
             if (!id || !endpoint || !token || !pushEndpointAllowed(endpoint)) {
                 return new Response(JSON.stringify({ ok: false, error: 'bad request' }), {
                     status: 400,
-                    headers: { ...JSON_HEADERS, ...cors(env) },
+                    headers: { ...JSON_HEADERS, ...cors(request, env) },
                 });
             }
             const hash = await sha256b64u(endpoint);
             const raw = await env.REMINDERS.get(remKey(hash, id));
             if (!raw) {
                 // Already gone, or never ours: nothing to say and nothing to delete.
-                return new Response(JSON.stringify({ ok: true }), { headers: { ...JSON_HEADERS, ...cors(env) } });
+                return new Response(JSON.stringify({ ok: true }), { headers: { ...JSON_HEADERS, ...cors(request, env) } });
             }
             const record = JSON.parse(raw);
             if (record.cancelToken !== token) {
                 return new Response(JSON.stringify({ ok: false, error: 'forbidden' }), {
                     status: 403,
-                    headers: { ...JSON_HEADERS, ...cors(env) },
+                    headers: { ...JSON_HEADERS, ...cors(request, env) },
                 });
             }
             await env.REMINDERS.delete(remKey(hash, id));
-            return new Response(JSON.stringify({ ok: true }), { headers: { ...JSON_HEADERS, ...cors(env) } });
+            return new Response(JSON.stringify({ ok: true }), { headers: { ...JSON_HEADERS, ...cors(request, env) } });
         }
 
         return new Response(JSON.stringify({ ok: false, error: 'not found' }), {
             status: 404,
-            headers: { ...JSON_HEADERS, ...cors(env) },
+            headers: { ...JSON_HEADERS, ...cors(request, env) },
         });
     },
 
