@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { channels, FETCHED_AT, type Channel, type Day, type Entry } from './data';
 import { liveChannels } from './live';
-import { ramadanSeries } from './ramadan';
+import { ramadanSeries, type RamadanSeries } from './ramadan';
 
 function clock(iso: string) {
     const h = Number(iso.slice(11, 13));
@@ -432,7 +432,7 @@ function TerrestrialView({ onOpen }: { onOpen: (id: string) => void }) {
     );
 }
 
-function RamadanView() {
+function RamadanView({ onOpen }: { onOpen: (id: string) => void }) {
     const [ch, setCh] = useState('الكل');
     const chans = ['الكل', ...Array.from(new Set(ramadanSeries.flatMap((s) => s.channels || [])))];
     const list = ch === 'الكل' ? ramadanSeries : ramadanSeries.filter((s) => (s.channels || []).includes(ch));
@@ -456,30 +456,16 @@ function RamadanView() {
                     </nav>
                     <p className="tv-ram-count">{list.length} مسلسل</p>
                     <ul className="tv-ramadan">
-                    {list.map((s) => {
-                        const facts: [string, string][] = [];
-                        if (s.channels && s.channels.length) facts.push(['القنوات', s.channels.join(' · ')]);
-                        if (s.episodes) facts.push(['عدد الحلقات', `${s.episodes} حلقة`]);
-                        if (s.writer) facts.push(['تأليف', s.writer]);
-                        if (s.director) facts.push(['إخراج', s.director]);
-                        if (s.production) facts.push(['إنتاج', s.production]);
-                        return (
-                            <li key={s.title} className="tv-ramadan-card">
-                                <div className="tv-ramadan-head">
-                                    <h2 className="tv-ramadan-title">{s.title}</h2>
-                                    {s.time ? <span className="tv-ramadan-time">{s.time}</span> : null}
-                                </div>
-                                <dl className="tv-ramadan-facts">
-                                    {facts.map(([label, value]) => (
-                                        <div key={label} className="tv-ramadan-row">
-                                            <dt>{label}</dt>
-                                            <dd>{value}</dd>
-                                        </div>
-                                    ))}
-                                </dl>
+                        {list.map((s) => (
+                            <li key={s.id}>
+                                <button type="button" className="tv-ram-card" onClick={() => onOpen(s.id)}>
+                                    <span className="tv-ram-shot">
+                                        <img src={s.poster} alt="" loading="lazy" decoding="async" />
+                                    </span>
+                                    <span className="tv-ram-name">{s.title}</span>
+                                </button>
                             </li>
-                        );
-                    })}
+                        ))}
                     </ul>
                 </>
             ) : (
@@ -488,6 +474,41 @@ function RamadanView() {
                     <p className="tv-empty-hint">هنضيف مسلسلات رمضان المتوقعة أول ما توصل القائمة.</p>
                 </div>
             )}
+        </div>
+    );
+}
+
+// The coming-soon screen a poster opens. Gold on black, app style: the message
+// first, then the facts that used to sit on the card, read off the poster itself.
+function SeriesView({ series }: { series: RamadanSeries }) {
+    const facts: [string, string][] = [];
+    if (series.channels && series.channels.length) facts.push(['القنوات', series.channels.join(' · ')]);
+    if (series.episodes) facts.push(['عدد الحلقات', `${series.episodes} حلقة`]);
+    facts.push(...series.facts);
+    return (
+        <div className="tv-series">
+            <div className="tv-series-shot">
+                <img src={series.poster} alt={series.title} />
+            </div>
+            <div className="tv-soon">
+                <svg className="tv-soon-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M15.5 3.5a8.5 8.5 0 1 0 5 12.5 7 7 0 0 1-5-12.5z" fill="currentColor" />
+                    <path d="M19 3.2l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="currentColor" />
+                </svg>
+                <p className="tv-soon-kicker">قريباً</p>
+                <p className="tv-soon-title">رمضان ٢٠٢٧</p>
+                <p className="tv-soon-sub">انتظرونا</p>
+            </div>
+            {facts.length ? (
+                <dl className="tv-series-facts">
+                    {facts.map(([label, value]) => (
+                        <div key={label} className="tv-series-row">
+                            <dt>{label}</dt>
+                            <dd>{value}</dd>
+                        </div>
+                    ))}
+                </dl>
+            ) : null}
         </div>
     );
 }
@@ -592,7 +613,7 @@ export function App() {
     const [favs, setFavs] = useState<number[]>(loadFavs);
     const channel = channels[sel] || channels[0];
     const [detail, setDetail] = useState<
-        { kind: 'channel'; index: number } | { kind: 'live'; id: string } | null
+        { kind: 'channel'; index: number } | { kind: 'live'; id: string } | { kind: 'series'; id: string } | null
     >(null);
     const pushed = useRef(false);
 
@@ -606,8 +627,13 @@ export function App() {
         return () => window.removeEventListener('popstate', onPop);
     }, []);
 
-    const openDetail = (d: { kind: 'channel'; index: number } | { kind: 'live'; id: string }) => {
+    const openDetail = (d: { kind: 'channel'; index: number } | { kind: 'live'; id: string } | { kind: 'series'; id: string }) => {
         setDetail(d);
+        try {
+            window.scrollTo({ top: 0 });
+        } catch {
+            /* older WebViews */
+        }
         if (!pushed.current) {
             pushed.current = true;
             try {
@@ -693,6 +719,8 @@ export function App() {
 
     const liveOpen =
         detail?.kind === 'live' ? liveChannels.find((l) => l.id === detail.id) || null : null;
+    const seriesOpen =
+        detail?.kind === 'series' ? ramadanSeries.find((s) => s.id === detail.id) || null : null;
 
     return (
         <div className="tv-app">
@@ -823,7 +851,16 @@ export function App() {
                 <TerrestrialView onOpen={(id) => openDetail({ kind: 'live', id })} />
             )}
 
-            {tab === 'ramadan' && <RamadanView />}
+            {tab === 'ramadan' && seriesOpen && (
+                <>
+                    <DetailHead title={seriesOpen.title} onBack={closeDetail} />
+                    <SeriesView key={seriesOpen.id} series={seriesOpen} />
+                </>
+            )}
+
+            {tab === 'ramadan' && !seriesOpen && (
+                <RamadanView onOpen={(id) => openDetail({ kind: 'series', id })} />
+            )}
 
             {tab === 'favs' && <FavsView now={now} favs={favs} onOpen={openChannel} />}
 

@@ -556,26 +556,68 @@ html { -webkit-text-size-adjust: 100%; }
 .tv-terr-hint { margin: 0 0 10px; font-size: 13px; color: var(--tv-muted); line-height: 1.6; }
 
 .tv-ram-count { margin: -4px 0 10px; font-size: 12.5px; color: var(--tv-muted); }
-.tv-ramadan { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.tv-ramadan-card {
-    padding: 14px;
+
+/* Poster grid: one square poster per series, name underneath, two per row. */
+.tv-ramadan { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tv-ram-card {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+}
+.tv-ram-shot {
+    display: block;
+    overflow: hidden;
     border: 1px solid var(--tv-line);
     border-radius: 14px;
     background: var(--tv-card);
+    aspect-ratio: 1 / 1;
 }
-.tv-ramadan-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 10px;
+.tv-ram-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tv-ram-card:active .tv-ram-shot { border-color: rgba(46, 163, 122, 0.5); }
+.tv-ram-name { font-size: 13.5px; font-weight: 600; line-height: 1.35; color: var(--tv-ink); }
+
+/* The coming-soon screen a poster opens: gold on black, message first. */
+.tv-series { display: grid; gap: 14px; }
+.tv-series-shot {
+    overflow: hidden;
+    border: 1px solid var(--tv-line);
+    border-radius: 16px;
+    background: #0a0c10;
 }
-.tv-ramadan-title { margin: 0; font-size: 17px; font-weight: 700; }
-.tv-ramadan-time { flex: 0 0 auto; font-size: 12.5px; color: var(--tv-muted); }
-.tv-ramadan-facts { margin: 0; display: grid; gap: 6px; }
-.tv-ramadan-row { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: start; }
-.tv-ramadan-row dt { margin: 0; font-size: 12.5px; color: var(--tv-muted); }
-.tv-ramadan-row dd { margin: 0; font-size: 13.5px; line-height: 1.55; }
+.tv-series-shot img { display: block; width: 100%; height: auto; }
+.tv-soon {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 18px 14px 20px;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    border-radius: 18px;
+    background:
+        radial-gradient(120% 100% at 50% 0%, rgba(212, 175, 55, 0.16), rgba(212, 175, 55, 0) 62%),
+        #07080b;
+    text-align: center;
+}
+.tv-soon-mark {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 6px;
+    color: #d9b24a;
+    filter: drop-shadow(0 0 10px rgba(217, 178, 74, 0.35));
+}
+.tv-soon-kicker { margin: 0; font-size: 13px; letter-spacing: 2px; color: #b9973f; }
+.tv-soon-title { margin: 0; font-size: 26px; font-weight: 800; color: #f0d27a; }
+.tv-soon-sub { margin: 0; font-size: 15px; letter-spacing: 1px; color: #d9bd6b; }
+.tv-series-facts { margin: 0; display: grid; gap: 8px; }
+.tv-series-row { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: start; }
+.tv-series-row dt { margin: 0; font-size: 12.5px; color: var(--tv-muted); }
+.tv-series-row dd { margin: 0; font-size: 13.5px; line-height: 1.55; }
 
 .tv-badge {
     grid-row: 1 / span 2;

@@ -1,6 +1,6 @@
 /* Offline shell for the Egyptian TV guide.
    Cache-first for the shell, network-first for page loads with a cached fallback. */
-const CACHE = 'tvguide-v3';
+const CACHE = 'tvguide-v4';
 const SHELL = [
   './',
   './index.html',
@@ -27,9 +27,10 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Page loads, scripts and styles go to the network first so a new build shows up
-// immediately; the cache is the offline fallback. Icons are cache-first.
-const NETWORK_FIRST = /\.(js|css|webmanifest)$/;
+// Page loads, scripts, styles and the Ramadan posters go to the network first so a
+// new build or a swapped poster shows up immediately; the cache is the offline
+// fallback. Icons stay cache-first.
+const NETWORK_FIRST = /\.(js|css|webmanifest)$|\/ramadan\//;
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
