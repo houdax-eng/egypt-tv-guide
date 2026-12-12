@@ -19,5 +19,14 @@ export const MENU = {
         checking: 'بيدوّر…',
         latest: 'إنت على آخر نسخة',
         newer: 'فيه نسخة أحدث، اضغط للتنزيل',
+        downloading: 'بينزّل',
+        installing: 'التثبيت اتفتح، اضغط تثبيت',
+        needsPermission: 'اسمح للتطبيق إنه يثبّت، وبعدين اضغط تحديث تاني',
+        failed: 'التنزيل فشل، جرّب تاني',
+        // the bar above the tab bar
+        barNew: 'فيه نسخة أحدث من التطبيق',
+        barDownload: 'نزّل التحديث',
+        barRetry: 'جرّب تاني',
+        barAllow: 'اسمح بالتثبيت',
     },
 };

@@ -138,6 +138,53 @@ if 'com.google.gms.google-services' not in app_gradle.read_text(encoding='utf-8'
     fail('google-services plugin was not applied to android/app/build.gradle')
 print('firebase: google-services.json copied, gradle plugin applied')
 
+# --- self-update ------------------------------------------------------------
+# The app downloads the new APK itself and opens Android's installer. That needs
+# the plugin class inside the generated project (android/ is rebuilt every run),
+# a registration in MainActivity, and the REQUEST_INSTALL_PACKAGES permission.
+PLUGIN_SRC = ROOT / 'android-config' / 'SelfUpdatePlugin.java'
+if not PLUGIN_SRC.exists():
+    fail('android-config/SelfUpdatePlugin.java is missing from the repo')
+PKG_DIR = AND / 'app/src/main/java/com/mahmoud/tvguide'
+PKG_DIR.mkdir(parents=True, exist_ok=True)
+(PKG_DIR / 'SelfUpdatePlugin.java').write_bytes(PLUGIN_SRC.read_bytes())
+
+main_act = PKG_DIR / 'MainActivity.java'
+if not main_act.exists():
+    fail('MainActivity.java was not generated at %s' % main_act)
+ma = main_act.read_text(encoding='utf-8')
+if 'registerPlugin(SelfUpdatePlugin.class)' not in ma:
+    if 'onCreate' in ma:
+        ma = re.sub(r'(public void onCreate\(Bundle savedInstanceState\) \{\s*)',
+                    r'\1        registerPlugin(SelfUpdatePlugin.class);\n        ', ma, count=1)
+    else:
+        ma = ma.replace(
+            'public class MainActivity extends BridgeActivity {',
+            'public class MainActivity extends BridgeActivity {\n'
+            '\n'
+            '    @Override\n'
+            '    public void onCreate(Bundle savedInstanceState) {\n'
+            '        registerPlugin(SelfUpdatePlugin.class);\n'
+            '        super.onCreate(savedInstanceState);\n'
+            '    }\n',
+            1,
+        )
+    if 'import android.os.Bundle;' not in ma:
+        ma = ma.replace('import com.getcapacitor.BridgeActivity;',
+                        'import android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;', 1)
+    main_act.write_text(ma, encoding='utf-8')
+if 'registerPlugin(SelfUpdatePlugin.class)' not in main_act.read_text(encoding='utf-8'):
+    fail('MainActivity does not register SelfUpdatePlugin')
+
+man = AND / 'app/src/main/AndroidManifest.xml'
+mtext0 = man.read_text(encoding='utf-8')
+if 'REQUEST_INSTALL_PACKAGES' not in mtext0:
+    mtext0 = mtext0.replace('<application ',
+                            '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n\n    <application ',
+                            1)
+    man.write_text(mtext0, encoding='utf-8')
+print('self-update: plugin copied, registered, REQUEST_INSTALL_PACKAGES declared')
+
 man = AND / 'app/src/main/AndroidManifest.xml'
 mtext = man.read_text(encoding='utf-8')
 if re.search(r'android:label="[^"]*"', mtext):
@@ -154,6 +201,8 @@ if cfg.exists() and '"server"' in cfg.read_text(encoding='utf-8'):
     fail('capacitor.config.json carries a server.url, the app would load a remote page')
 if not (AND / 'app/src/main/assets/public/index.html').exists():
     fail('bundled web assets are missing from assets/public')
+if 'REQUEST_INSTALL_PACKAGES' not in mtext:
+    fail('REQUEST_INSTALL_PACKAGES is not in the manifest, the installer would be refused')
 if 'POST_NOTIFICATIONS' not in mtext:
     # Android 13+ refuses to show a notification without this permission; the push
     # plugin declares it, and the merged manifest is what ships.

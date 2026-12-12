@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { type Channel, type Day, type Entry } from './data';
 import { coverage, cairoToday, useSchedule } from './schedule';
 import { rememberTab, restoreTab, useAppUpdate } from './updates';
-import { useApkUpdate, checkLatest, openDownload, openUrl } from './version';
+import { useApkUpdate, checkLatest, openUrl } from './version';
 import { MENU } from './menu';
 import {
     addReminder,
@@ -1152,9 +1152,30 @@ export function App() {
 
             {apkUpdate.latest && (
                 <div className="tv-update" role="status">
-                    <span className="tv-update-text">فيه نسخة أحدث من التطبيق</span>
-                    <button type="button" className="tv-update-btn" onClick={apkUpdate.open}>
-                        نزّل التحديث
+                    <span className="tv-update-text">
+                        {apkUpdate.phase === 'downloading'
+                            ? `${MENU.update.downloading} ${apkUpdate.progress}%`
+                            : apkUpdate.phase === 'installing'
+                              ? MENU.update.installing
+                              : apkUpdate.phase === 'needsPermission'
+                                ? MENU.update.needsPermission
+                                : apkUpdate.phase === 'failed'
+                                  ? MENU.update.failed
+                                  : MENU.update.barNew}
+                    </span>
+                    <button
+                        type="button"
+                        className="tv-update-btn"
+                        onClick={apkUpdate.install}
+                        disabled={apkUpdate.phase === 'downloading' || apkUpdate.phase === 'installing'}
+                    >
+                        {apkUpdate.phase === 'downloading'
+                            ? `${apkUpdate.progress}%`
+                            : apkUpdate.phase === 'failed'
+                              ? MENU.update.barRetry
+                              : apkUpdate.phase === 'needsPermission'
+                                ? MENU.update.barAllow
+                                : MENU.update.barDownload}
                     </button>
                     <button
                         type="button"
@@ -1238,9 +1259,9 @@ export function App() {
                             className="tv-menu-row"
                             disabled={menuUpdate === 'checking'}
                             onClick={() => {
-                                if (menuUpdate === 'newer') {
-                                    setMenu(false);
-                                    openDownload();
+                                if (apkUpdate.phase === 'downloading' || apkUpdate.phase === 'installing') return;
+                                if (apkUpdate.latest) {
+                                    void apkUpdate.install();
                                     return;
                                 }
                                 if (update.ready) {
@@ -1253,9 +1274,29 @@ export function App() {
                             }}
                         >
                             {MENU.update.title}
-                            {menuUpdate === 'checking' && <span className="tv-menu-hint">{MENU.update.checking}</span>}
-                            {menuUpdate === 'latest' && <span className="tv-menu-hint">{MENU.update.latest}</span>}
-                            {menuUpdate === 'newer' && <span className="tv-menu-hint">{MENU.update.newer}</span>}
+                            {apkUpdate.phase === 'downloading' && (
+                                <span className="tv-menu-hint">
+                                    {MENU.update.downloading} {apkUpdate.progress}%
+                                </span>
+                            )}
+                            {apkUpdate.phase === 'installing' && (
+                                <span className="tv-menu-hint">{MENU.update.installing}</span>
+                            )}
+                            {apkUpdate.phase === 'needsPermission' && (
+                                <span className="tv-menu-hint">{MENU.update.needsPermission}</span>
+                            )}
+                            {apkUpdate.phase === 'failed' && (
+                                <span className="tv-menu-hint">{MENU.update.failed}</span>
+                            )}
+                            {apkUpdate.phase === 'idle' && menuUpdate === 'checking' && (
+                                <span className="tv-menu-hint">{MENU.update.checking}</span>
+                            )}
+                            {apkUpdate.phase === 'idle' && menuUpdate === 'latest' && (
+                                <span className="tv-menu-hint">{MENU.update.latest}</span>
+                            )}
+                            {apkUpdate.phase === 'idle' && menuUpdate === 'newer' && (
+                                <span className="tv-menu-hint">{MENU.update.newer}</span>
+                            )}
                         </button>
                     </div>
                 </div>
