@@ -33,6 +33,9 @@ MONTHS = {
 # with trust 'low'. No operator grid exists for the other three channels.
 import mena as mena_src
 
+# How long a menachannels answer is reused before asking them again.
+MENA_MIN_GAP_MINUTES = 25
+
 CHANNELS = []
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'channels.json'), encoding='utf-8') as fh:
     for c in json.load(fh):
@@ -212,15 +215,45 @@ def main():
               file=sys.stderr)
 
     # menachannels gives the next few hours with real titles, one request for all of
-    # them, and rate-limits hard, so it is fetched once here and never per channel.
+    # them, and rate-limits hard: four requests in a minute earned a 429 that was still
+    # there eight minutes later. So the result is cached in the repo and reused, and the
+    # site is only asked again once the cache is older than MENA_MIN_GAP_MINUTES. The
+    # slots are absolute times, so a cache half an hour old still covers most of them.
+    mena_by_id = {}
+    cache_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mena.json')
+    cache = None
     try:
-        mena_by_id = mena_src.match(
-            mena_src.parse(mena_src.fetch(), now.date()),
-            {c[0]: c[1] for c in CHANNELS})
-        print('menachannels: %d channel(s) matched for today' % len(mena_by_id))
-    except Exception as e:
-        mena_by_id = {}
-        print('menachannels: unavailable (%s)' % e, file=sys.stderr)
+        with open(cache_path, encoding='utf-8') as fh:
+            cache = json.load(fh)
+    except Exception:
+        cache = None
+    age_min = None
+    if cache and cache.get('fetchedAt'):
+        try:
+            age_min = (now - datetime.fromisoformat(cache['fetchedAt'])).total_seconds() / 60
+        except Exception:
+            age_min = None
+    if cache and age_min is not None and 0 <= age_min < MENA_MIN_GAP_MINUTES:
+        for cid, rows in (cache.get('slots') or {}).items():
+            mena_by_id[int(cid)] = [
+                (datetime.fromisoformat(r[0]), int(r[1]), r[2]) for r in rows]
+        print('menachannels: reusing the cache from %.0f minute(s) ago, %d channel(s)'
+              % (age_min, len(mena_by_id)))
+    else:
+        try:
+            fetched = mena_src.match(
+                mena_src.parse(mena_src.fetch(), now.date()),
+                {c[0]: c[1] for c in CHANNELS})
+            mena_by_id = fetched
+            with open(cache_path, 'w', encoding='utf-8') as fh:
+                json.dump({'fetchedAt': now.isoformat(),
+                           'slots': {str(cid): [[s[0].isoformat(), s[1], s[2]] for s in slots]
+                                     for cid, slots in fetched.items()}},
+                          fh, ensure_ascii=False)
+            print('menachannels: %d channel(s) matched for today' % len(mena_by_id))
+        except Exception as e:
+            mena_by_id = {}
+            print('menachannels: unavailable (%s), elcinema alone this run' % e, file=sys.stderr)
 
     out = []
     carried = 0
