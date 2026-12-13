@@ -85,6 +85,36 @@ const MAX_TRIES_PER_DAY = 3;
 /** A Retry-After longer than this is not worth holding the menu open for. */
 const MAX_INLINE_WAIT_MS = 45000;
 
+const RETRY_KEY = 'nowon.sattv.retryAt.v1';
+
+/** How long sat.tv has asked us to wait, in minutes, or 0 if we are clear. */
+export function satTvWaitMinutes(): number {
+    try {
+        const at = Number(window.localStorage.getItem(RETRY_KEY) || 0);
+        if (!at) return 0;
+        const left = at - Date.now();
+        return left > 0 ? Math.ceil(left / 60000) : 0;
+    } catch {
+        return 0;
+    }
+}
+
+function setWait(seconds: number) {
+    try {
+        window.localStorage.setItem(RETRY_KEY, String(Date.now() + seconds * 1000));
+    } catch {
+        /* storage blocked: the deadline just is not remembered */
+    }
+}
+
+function clearWait() {
+    try {
+        window.localStorage.removeItem(RETRY_KEY);
+    } catch {
+        /* storage blocked */
+    }
+}
+
 /** Retry-After is either seconds or an HTTP date; anything else is ignored. */
 function retrySeconds(header: string | null | undefined): number | null {
     if (!header) return null;
@@ -186,6 +216,16 @@ export async function refreshSatTv(onProgress: (s: SatTvState) => void): Promise
     if (!plugin) {
         return { phase: 'error', text: MENU.sattv.needsApp };
     }
+    // sat.tv asked us to come back at a particular time. Tapping again before then only
+    // re-arms the block, so the app refuses the request itself and says when to return.
+    const waitNow = satTvWaitMinutes();
+    if (waitNow > 0) {
+        return {
+            phase: 'error',
+            text: MENU.sattv.slowDown,
+            detail: MENU.sattv.tryIn.replace('{min}', String(waitNow)),
+        };
+    }
     onProgress({ phase: 'running', text: MENU.sattv.opening, detail: MENU.sattv.openingHint });
     // The native side reports what it is doing, day by day, and the row shows it. This
     // is a poll rather than a callback so nothing is pushed across threads natively.
@@ -217,6 +257,7 @@ export async function refreshSatTv(onProgress: (s: SatTvState) => void): Promise
             if (status === 429 || status === 503) {
                 const asked = retrySeconds(res?.retryAfter);
                 if (asked !== null && asked * 1000 > MAX_INLINE_WAIT_MS) {
+                    setWait(asked);
                     return {
                         phase: 'error',
                         text: MENU.sattv.slowDown,
@@ -238,6 +279,7 @@ export async function refreshSatTv(onProgress: (s: SatTvState) => void): Promise
             return { phase: 'error', text: MENU.sattv.failed, detail: 'HTTP ' + status };
         }
         if (!got) {
+            setWait(600);
             return {
                 phase: 'error',
                 text: MENU.sattv.slowDown,
@@ -245,6 +287,7 @@ export async function refreshSatTv(onProgress: (s: SatTvState) => void): Promise
             };
         }
     }
+    clearWait();
     await plugin.markDone?.();
     if (!rows.length) {
         return { phase: 'error', text: MENU.sattv.empty };

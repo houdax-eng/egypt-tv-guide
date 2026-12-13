@@ -4,7 +4,13 @@ import { coverage, cairoToday, useSchedule } from './schedule';
 import { rememberTab, restoreTab, useAppUpdate } from './updates';
 import { useApkUpdate, checkLatest, openUrl, reasonText, openApkPage, lastFailure, versionLine } from './version';
 import { MENU } from './menu';
-import { refreshSatTv, sattvAvailable, type SatTvState , readLastCrash } from './sattv';
+import {
+    refreshSatTv,
+    sattvAvailable,
+    satTvWaitMinutes,
+    readLastCrash,
+    type SatTvState,
+} from './sattv';
 import {
     addReminder,
     cancelReminder,
@@ -1388,6 +1394,12 @@ export function App() {
                                 )}
                                 {sattv.detail && sattv.phase !== 'idle' && (
                                     <span className="tv-menu-hint">{sattv.detail}</span>
+                                )}
+                                {sattv.phase === 'idle' && satTvWaitMinutes() > 0 && (
+                                    <span className="tv-menu-hint">
+                                        {MENU.sattv.slowDown}{' '}
+                                        {MENU.sattv.tryIn.replace('{min}', String(satTvWaitMinutes()))}
+                                    </span>
                                 )}
                                 {sattv.phase === 'idle' && sattvCrash && (
                                     <span className="tv-menu-hint">{MENU.sattv.crashed}</span>
