@@ -220,6 +220,31 @@ if not (xml_dir / 'file_paths.xml').exists():
     fail('file_paths.xml was not written')
 print('self-update: FileProvider declared for the direct download')
 
+# --- one stable signing key -------------------------------------------------
+# Every CI build used to sign with a keystore generated on the runner, so each APK
+# carried a different certificate and Android refused to install one over another.
+# The key now comes from the repo secrets and never lives in the repo.
+gradle = AND / 'app/build.gradle'
+gtext = gradle.read_text(encoding='utf-8')
+if 'nowonKeystore' not in gtext:
+    gtext = gtext.replace(
+        'signingConfigs {',
+        'signingConfigs {\n'
+        '        nowonKeystore {\n'
+        '            storeFile file(System.getenv("NOWON_KEYSTORE") ?: "nowon.keystore")\n'
+        '            storePassword System.getenv("NOWON_STORE_PASSWORD")\n'
+        '            keyAlias System.getenv("NOWON_KEY_ALIAS")\n'
+        '            keyPassword System.getenv("NOWON_KEY_PASSWORD")\n'
+        '        }\n',
+        1)
+    gtext = gtext.replace('signingConfig signingConfigs.debug',
+                          'signingConfig signingConfigs.nowonKeystore', 1)
+    gradle.write_text(gtext, encoding='utf-8')
+gtext = gradle.read_text(encoding='utf-8')
+if 'nowonKeystore' not in gtext or 'signingConfig signingConfigs.nowonKeystore' not in gtext:
+    fail('the stable signing config was not applied to app/build.gradle')
+print('signing: the app is signed with the stable key')
+
 # --- sat.tv fetch -----------------------------------------------------------
 # Same deal as the self-updater: android/ is regenerated on every CI run, so the
 # plugin class and its registration are applied here. It reads the Sat.tv guide

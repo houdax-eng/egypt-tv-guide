@@ -8,8 +8,8 @@ import { feedUrl } from './schedule';
 // that permission is missing rather than pretending the update happened.
 //
 // Bump APP_VERSION_CODE in the same commit that publishes a new APK.
-export const APP_VERSION_NAME = '1.8';
-export const APP_VERSION_CODE = 9;
+export const APP_VERSION_NAME = '1.9';
+export const APP_VERSION_CODE = 10;
 
 const DISMISS_KEY = 'nowon.update.dismissed.v1';
 const LAST_FAIL_KEY = 'nowon.update.lastFailure.v1';
