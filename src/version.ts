@@ -8,10 +8,14 @@ import { feedUrl } from './schedule';
 // that permission is missing rather than pretending the update happened.
 //
 // Bump APP_VERSION_CODE in the same commit that publishes a new APK.
-export const APP_VERSION_CODE = 4;
+export const APP_VERSION_CODE = 5;
 
 const DISMISS_KEY = 'nowon.update.dismissed.v1';
-const APK_PAGE = 'https://github.com/houdax-eng/egypt-tv-guide/raw/main/apk/egypt-tv-guide.apk';
+const LAST_FAIL_KEY = 'nowon.update.lastFailure.v1';
+// Straight at the file, not the github.com link: that one answers 302 and sends
+// DownloadManager to raw.githubusercontent.com, and one less hop is one less way
+// for a phone to fail.
+const APK_PAGE = 'https://raw.githubusercontent.com/houdax-eng/egypt-tv-guide/main/apk/egypt-tv-guide.apk';
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 
 export type UpdatePhase = 'idle' | 'downloading' | 'installing' | 'needsPermission' | 'failed';
@@ -95,10 +99,64 @@ export async function checkLatest(): Promise<'newer' | 'latest' | 'unknown'> {
     }
 }
 
+/**
+ * The reason a download failed, in words he can act on, with Android's own code kept
+ * in brackets so a report of "it failed" becomes a code we can look up.
+ */
+export function reasonText(reason: string): string {
+    const raw = String(reason || '').trim();
+    const m = raw.match(/(\d{3,4})\s*$/);
+    const code = m ? Number(m[1]) : 0;
+    const known: Record<number, string> = {
+        400: 'السيرفر رفض الطلب',
+        401: 'السيرفر مش بيسمح بالتنزيل',
+        403: 'السيرفر رفض التنزيل',
+        404: 'الملف مش موجود على السيرفر',
+        1000: 'خطأ غير معروف من نظام التنزيل',
+        1001: 'الملف مش موجود',
+        1002: 'خطأ في الشبكة',
+        1004: 'الملف مش قابل للكتابة',
+        1006: 'المساحة مش كفاية',
+        1007: 'الشبكة مش متاحة',
+        1008: 'فيه ملف قديم بنفس الاسم',
+        1009: 'الشبكة اتقطعت',
+    };
+    if (code && known[code]) return known[code] + ' (' + code + ')';
+    if (/gone/i.test(raw)) return 'نظام التنزيل ضيّع الطلب';
+    if (/timeout/i.test(raw)) return 'التنزيل خد وقت أكتر من المسموح';
+    if (/exception|refused|unavailable/i.test(raw)) return 'التنزيل ما بدأش أصلاً';
+    return raw ? 'سبب غير متوقع: ' + raw : 'سبب غير معروف';
+}
+
+/** Open the APK in the phone's browser, for when the download itself will not start. */
+export function openApkPage() {
+    openUrl(APK_PAGE);
+}
+
+/** The last failure, kept so the menu can show it even after a restart. */
+export function lastFailure(): string {
+    try {
+        return window.localStorage.getItem(LAST_FAIL_KEY) || '';
+    } catch {
+        return '';
+    }
+}
+
 export function useApkUpdate() {
     const [latest, setLatest] = useState<Latest | null>(null);
     const [phase, setPhase] = useState<UpdatePhase>('idle');
     const [progress, setProgress] = useState(0);
+    const [reason, setReason] = useState('');
+
+    const fail = (why: string) => {
+        setReason(why);
+        setPhase('failed');
+        try {
+            window.localStorage.setItem(LAST_FAIL_KEY, why);
+        } catch {
+            /* storage blocked: the menu just has nothing to show */
+        }
+    };
 
     useEffect(() => {
         if (!onDevice()) return;
@@ -151,6 +209,7 @@ export function useApkUpdate() {
         }
         setPhase('downloading');
         setProgress(0);
+        setReason('');
         try {
             const { id } = await plugin.download({ url });
             for (let i = 0; i < 900; i++) {
@@ -168,14 +227,14 @@ export function useApkUpdate() {
                     return;
                 }
                 if (st.state === 'failed') {
-                    setPhase('failed');
+                    fail(st.reason || 'failed');
                     return;
                 }
                 setProgress(st.progress || 0);
             }
-            setPhase('failed');
-        } catch {
-            setPhase('failed');
+            fail('timeout');
+        } catch (err) {
+            fail('exception: ' + String(err).slice(0, 80));
         }
     };
 
@@ -184,5 +243,5 @@ export function useApkUpdate() {
         void install();
     };
 
-    return { latest, dismiss, open, install, phase, progress };
+    return { latest, dismiss, open, install, phase, progress, reason };
 }

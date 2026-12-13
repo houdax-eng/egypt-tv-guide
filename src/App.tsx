@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { type Channel, type Day, type Entry } from './data';
 import { coverage, cairoToday, useSchedule } from './schedule';
 import { rememberTab, restoreTab, useAppUpdate } from './updates';
-import { useApkUpdate, checkLatest, openUrl } from './version';
+import { useApkUpdate, checkLatest, openUrl, reasonText, openApkPage, lastFailure } from './version';
 import { MENU } from './menu';
 import { refreshSatTv, sattvAvailable, type SatTvState } from './sattv';
 import {
@@ -1168,7 +1168,7 @@ export function App() {
                               : apkUpdate.phase === 'needsPermission'
                                 ? MENU.update.needsPermission
                                 : apkUpdate.phase === 'failed'
-                                  ? MENU.update.failed
+                                  ? `${MENU.update.failed} ${reasonText(apkUpdate.reason)}`
                                   : MENU.update.barNew}
                     </span>
                     <button
@@ -1185,6 +1185,11 @@ export function App() {
                                 ? MENU.update.barAllow
                                 : MENU.update.barDownload}
                     </button>
+                    {apkUpdate.phase === 'failed' && (
+                        <button type="button" className="tv-update-btn" onClick={openApkPage}>
+                            {MENU.update.barOpenLink}
+                        </button>
+                    )}
                     <button
                         type="button"
                         className="tv-update-x"
@@ -1294,7 +1299,14 @@ export function App() {
                                 <span className="tv-menu-hint">{MENU.update.needsPermission}</span>
                             )}
                             {apkUpdate.phase === 'failed' && (
-                                <span className="tv-menu-hint">{MENU.update.failed}</span>
+                                <span className="tv-menu-hint">
+                                    {MENU.update.failed} {reasonText(apkUpdate.reason)}
+                                </span>
+                            )}
+                            {apkUpdate.phase !== 'failed' && lastFailure() && (
+                                <span className="tv-menu-hint">
+                                    {MENU.update.lastFail} {reasonText(lastFailure())}
+                                </span>
                             )}
                             {apkUpdate.phase === 'idle' && menuUpdate === 'checking' && (
                                 <span className="tv-menu-hint">{MENU.update.checking}</span>
