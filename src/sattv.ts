@@ -7,7 +7,12 @@ import { MENU } from './menu';
 // the feed rebuild happen in the worker, which is the only place the repo token lives.
 type SatTvResult = { rowsJson: string; daysJson: string };
 type SatTvNative = {
-    fetchDay(opts: { date: string }): Promise<{ status?: number; body?: string; warm?: number }>;
+    fetchDay(opts: { date: string }): Promise<{
+        status?: number;
+        body?: string;
+        warm?: number;
+        retryAfter?: string | null;
+    }>;
     markDone?(): Promise<unknown>;
     progress?(): Promise<{ text?: string; detail?: string }>;
     lastCrash?(): Promise<{ crashed?: boolean; at?: number; why?: string }>;
@@ -70,6 +75,28 @@ export async function readLastCrash(): Promise<boolean> {
 }
 
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+
+/** Between day requests: slow enough that sat.tv has no reason to answer 429. */
+const DAY_GAP_MS = 6000;
+/** First backoff when it does answer 429 and sends no Retry-After. */
+const BACKOFF_MS = 15000;
+/** How many times one day is retried before the run gives up and says when to return. */
+const MAX_TRIES_PER_DAY = 3;
+/** A Retry-After longer than this is not worth holding the menu open for. */
+const MAX_INLINE_WAIT_MS = 45000;
+
+/** Retry-After is either seconds or an HTTP date; anything else is ignored. */
+function retrySeconds(header: string | null | undefined): number | null {
+    if (!header) return null;
+    const raw = String(header).trim();
+    if (/^[0-9]+$/.test(raw)) return Number(raw);
+    const at = Date.parse(raw);
+    if (!Number.isNaN(at)) {
+        const secs = Math.round((at - Date.now()) / 1000);
+        return secs > 0 ? secs : 0;
+    }
+    return null;
+}
 
 /** The next four Cairo days, as yyyy-mm-dd, the way the sat.tv guide asks for them. */
 function nextDays(count: number): string[] {
@@ -165,27 +192,58 @@ export async function refreshSatTv(onProgress: (s: SatTvState) => void): Promise
     const days = nextDays(4);
     const rows: string[] = [];
     for (let i = 0; i < days.length; i++) {
+        // sat.tv is somebody else's server and it answers 429 when asked too quickly.
+        // One day at a time, with a real gap, is what keeps it answering at all.
+        if (i > 0) await sleep(DAY_GAP_MS);
         onProgress({
             phase: 'running',
             text: MENU.sattv.dayOf.replace('{n}', String(i + 1)).replace('{all}', String(days.length)),
             detail: days[i],
         });
-        let res: { status?: number; body?: string; warm?: number } | undefined;
-        try {
-            res = await plugin.fetchDay({ date: days[i] });
-        } catch (err) {
-            return { phase: 'error', text: MENU.sattv.failed, detail: String(err).slice(0, 120) };
-        }
-        const status = Number(res?.status || 0);
-        if (status === 403) {
-            // Cloudflare's answer, reported as itself rather than as a generic failure.
-            return { phase: 'error', text: MENU.sattv.blocked, detail: 'HTTP 403' };
-        }
-        if (status !== 200) {
+        let got = false;
+        for (let attempt = 1; attempt <= MAX_TRIES_PER_DAY && !got; attempt++) {
+            let res: { status?: number; body?: string; retryAfter?: string | null } | undefined;
+            try {
+                res = await plugin.fetchDay({ date: days[i] });
+            } catch (err) {
+                return { phase: 'error', text: MENU.sattv.failed, detail: String(err).slice(0, 120) };
+            }
+            const status = Number(res?.status || 0);
+            if (status === 200) {
+                rows.push(...parseRows(String(res?.body || '')));
+                got = true;
+                break;
+            }
+            if (status === 429 || status === 503) {
+                const asked = retrySeconds(res?.retryAfter);
+                if (asked !== null && asked * 1000 > MAX_INLINE_WAIT_MS) {
+                    return {
+                        phase: 'error',
+                        text: MENU.sattv.slowDown,
+                        detail: MENU.sattv.tryIn.replace('{min}', String(Math.max(1, Math.ceil(asked / 60)))),
+                    };
+                }
+                const waitMs = asked !== null ? asked * 1000 : BACKOFF_MS * attempt;
+                onProgress({
+                    phase: 'running',
+                    text: MENU.sattv.slowDownWait.replace('{s}', String(Math.round(waitMs / 1000))),
+                    detail: '',
+                });
+                await sleep(waitMs);
+                continue;
+            }
+            if (status === 403) {
+                return { phase: 'error', text: MENU.sattv.blocked, detail: 'HTTP 403' };
+            }
             return { phase: 'error', text: MENU.sattv.failed, detail: 'HTTP ' + status };
         }
-        rows.push(...parseRows(String(res?.body || '')));
-        await sleep(1500);
+        if (!got) {
+            return {
+                phase: 'error',
+                text: MENU.sattv.slowDown,
+                detail: MENU.sattv.tryIn.replace('{min}', '10'),
+            };
+        }
     }
     await plugin.markDone?.();
     if (!rows.length) {

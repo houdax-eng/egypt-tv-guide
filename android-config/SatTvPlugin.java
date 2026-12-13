@@ -131,6 +131,7 @@ public class SatTvPlugin extends Plugin {
                     JSObject ret = new JSObject();
                     ret.put("status", code);
                     ret.put("warm", warmStatus);
+                    ret.put("retryAfter", c.getHeaderField("Retry-After"));
                     ret.put("body", text);
                     call.resolve(ret);
                 } catch (Throwable e) {
