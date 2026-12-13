@@ -68,4 +68,22 @@ jobs:
           fi
           git add docs/data/schedule.json scripts/sattv.json
           git commit -m 'Refresh schedule feed [skip ci]'
-          git push
+          # The sat.tv ingest worker pushes to this same branch from the phone, so a
+          # plain push can lose the race and the whole refresh is thrown away. Retry
+          # on top of whatever landed: our freshly built feed wins, and the phone's
+          # newest snapshot file is kept rather than overwritten by the one this run
+          # started from.
+          for i in 1 2 3; do
+            if git push; then
+              echo 'published the feed'
+              exit 0
+            fi
+            echo "push attempt $i lost the race, rebasing onto origin/main"
+            git fetch origin main
+            git reset --soft origin/main
+            git checkout origin/main -- scripts/sattv.json
+            git add docs/data/schedule.json scripts/sattv.json
+            git commit -m 'Refresh schedule feed [skip ci]'
+          done
+          echo 'could not publish the feed after three attempts'
+          exit 1
