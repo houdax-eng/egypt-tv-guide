@@ -187,6 +187,25 @@ if 'REQUEST_INSTALL_PACKAGES' not in mtext0:
     man.write_text(mtext0, encoding='utf-8')
 print('self-update: plugin copied, registered, REQUEST_INSTALL_PACKAGES declared')
 
+# --- sat.tv fetch -----------------------------------------------------------
+# Same deal as the self-updater: android/ is regenerated on every CI run, so the
+# plugin class and its registration are applied here. It reads the Sat.tv guide
+# from the phone's own connection, because sat.tv answers every datacenter with a
+# Cloudflare block page.
+SATTV_SRC = ROOT / 'android-config' / 'SatTvPlugin.java'
+if not SATTV_SRC.exists():
+    fail('android-config/SatTvPlugin.java is missing from the repo')
+(PKG_DIR / 'SatTvPlugin.java').write_bytes(SATTV_SRC.read_bytes())
+ma = main_act.read_text(encoding='utf-8')
+if 'registerPlugin(SatTvPlugin.class)' not in ma:
+    ma = ma.replace('registerPlugin(SelfUpdatePlugin.class);',
+                    'registerPlugin(SelfUpdatePlugin.class);\n        registerPlugin(SatTvPlugin.class);',
+                    1)
+    main_act.write_text(ma, encoding='utf-8')
+if 'registerPlugin(SatTvPlugin.class)' not in main_act.read_text(encoding='utf-8'):
+    fail('MainActivity does not register SatTvPlugin')
+print('sat.tv: plugin copied and registered')
+
 man = AND / 'app/src/main/AndroidManifest.xml'
 mtext = man.read_text(encoding='utf-8')
 if re.search(r'android:label="[^"]*"', mtext):

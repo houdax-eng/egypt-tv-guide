@@ -4,6 +4,7 @@ import { coverage, cairoToday, useSchedule } from './schedule';
 import { rememberTab, restoreTab, useAppUpdate } from './updates';
 import { useApkUpdate, checkLatest, openUrl } from './version';
 import { MENU } from './menu';
+import { refreshSatTv, sattvAvailable, type SatTvState } from './sattv';
 import {
     addReminder,
     cancelReminder,
@@ -710,8 +711,15 @@ export function App() {
     const [country, setCountry] = useState('الكل');
     const [favs, setFavs] = useState<number[]>(loadFavs);
     const [menu, setMenu] = useState(false);
-    const [menuItem, setMenuItem] = useState<'about' | 'who' | null>(null);
+    const [menuItem, setMenuItem] = useState<'about' | 'who' | 'sattv' | null>(null);
     const [menuUpdate, setMenuUpdate] = useState<'idle' | 'checking' | 'latest' | 'newer' | 'unknown'>('idle');
+    const [sattv, setSattv] = useState<SatTvState>({ phase: 'idle', text: '' });
+    // The WebView shows its own progress; this keeps the same words in the panel in case
+    // he hides that sheet to tap a Cloudflare check.
+    const startSattv = () => {
+        setSattv({ phase: 'running', text: MENU.sattv.opening, detail: MENU.sattv.openingHint });
+        void refreshSatTv((next) => setSattv(next)).then((final) => setSattv(final));
+    };
     const channel = channels[sel] || channels[0];
     const [detail, setDetail] = useState<
         { kind: 'channel'; index: number } | { kind: 'live'; id: string } | { kind: 'series'; id: string } | null
@@ -1298,6 +1306,42 @@ export function App() {
                                 <span className="tv-menu-hint">{MENU.update.newer}</span>
                             )}
                         </button>
+
+                        {sattvAvailable() && (
+                            <button
+                                type="button"
+                                className="tv-menu-row"
+                                aria-expanded={menuItem === 'sattv'}
+                                onClick={() => setMenuItem(menuItem === 'sattv' ? null : 'sattv')}
+                            >
+                                {MENU.sattv.title}
+                            </button>
+                        )}
+                        {menuItem === 'sattv' && (
+                            <div className="tv-menu-body">
+                                <p>{MENU.sattv.body}</p>
+                                {sattv.phase === 'idle' && (
+                                    <button type="button" className="tv-stale-btn" onClick={startSattv}>
+                                        {MENU.sattv.start}
+                                    </button>
+                                )}
+                                {(sattv.phase === 'running' || sattv.phase === 'uploading') && (
+                                    <p className="tv-menu-hint">{sattv.text}</p>
+                                )}
+                                {sattv.phase === 'error' && (
+                                    <p className="tv-menu-hint">{sattv.text}</p>
+                                )}
+                                {sattv.phase === 'done' && <p className="tv-menu-hint">{sattv.text}</p>}
+                                {sattv.detail && sattv.phase !== 'idle' && (
+                                    <p className="tv-menu-hint">{sattv.detail}</p>
+                                )}
+                                {sattv.phase === 'error' && (
+                                    <button type="button" className="tv-stale-btn" onClick={startSattv}>
+                                        {MENU.sattv.retry}
+                                    </button>
+                                )}
+                            </div>
+                        )}
                     </div>
                 </div>
             )}

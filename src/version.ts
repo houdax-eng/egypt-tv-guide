@@ -8,7 +8,7 @@ import { feedUrl } from './schedule';
 // that permission is missing rather than pretending the update happened.
 //
 // Bump APP_VERSION_CODE in the same commit that publishes a new APK.
-export const APP_VERSION_CODE = 3;
+export const APP_VERSION_CODE = 4;
 
 const DISMISS_KEY = 'nowon.update.dismissed.v1';
 const APK_PAGE = 'https://github.com/houdax-eng/egypt-tv-guide/raw/main/apk/egypt-tv-guide.apk';
