@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { type Channel, type Day, type Entry } from './data';
 import { coverage, cairoToday, useSchedule } from './schedule';
 import { rememberTab, restoreTab, useAppUpdate } from './updates';
-import { useApkUpdate, checkLatest, openUrl, reasonText, openApkPage, lastFailure } from './version';
+import { useApkUpdate, checkLatest, openUrl, reasonText, openApkPage, lastFailure, versionLine } from './version';
 import { MENU } from './menu';
 import { refreshSatTv, sattvAvailable, type SatTvState } from './sattv';
 import {
@@ -1317,6 +1317,11 @@ export function App() {
                             {apkUpdate.phase === 'idle' && menuUpdate === 'newer' && (
                                 <span className="tv-menu-hint">{MENU.update.newer}</span>
                             )}
+                            <span className="tv-menu-hint">
+                                {versionLine().newer
+                                    ? `${MENU.update.youHave} ${versionLine().mine} · ${MENU.update.available} ${versionLine().newer}`
+                                    : `${MENU.update.versionOn} ${versionLine().mine}`}
+                            </span>
                         </button>
 
                         {sattvAvailable() && (

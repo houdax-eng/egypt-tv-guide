@@ -8,7 +8,8 @@ import { feedUrl } from './schedule';
 // that permission is missing rather than pretending the update happened.
 //
 // Bump APP_VERSION_CODE in the same commit that publishes a new APK.
-export const APP_VERSION_CODE = 5;
+export const APP_VERSION_NAME = '1.5';
+export const APP_VERSION_CODE = 6;
 
 const DISMISS_KEY = 'nowon.update.dismissed.v1';
 const LAST_FAIL_KEY = 'nowon.update.lastFailure.v1';
@@ -31,6 +32,7 @@ type SelfUpdate = {
 
 let lastKnownUrl = APK_PAGE;
 let lastKnownCode = 0;
+let lastKnownName = '';
 
 function onDevice(): boolean {
     const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean; platform?: string } }).Capacitor;
@@ -88,15 +90,29 @@ export async function checkLatest(): Promise<'newer' | 'latest' | 'unknown'> {
     try {
         const res = await fetch(url, { cache: 'no-store' });
         if (!res.ok) return 'unknown';
-        const data = (await res.json()) as { apk?: { versionCode?: number; url?: string } };
+        const data = (await res.json()) as { apk?: { versionCode?: number; versionName?: string; url?: string } };
         const code = Number(data?.apk?.versionCode || 0);
         if (!code) return 'unknown';
         lastKnownCode = code;
+        lastKnownName = String(data?.apk?.versionName || '');
         if (typeof data.apk?.url === 'string' && /^https:\/\//.test(data.apk.url)) lastKnownUrl = data.apk.url;
         return code > APP_VERSION_CODE ? 'newer' : 'latest';
     } catch {
         return 'unknown';
     }
+}
+
+/** "1.5 (6)", so a build can be named out loud without opening anything. */
+export function versionLabel(code = APP_VERSION_CODE, name = APP_VERSION_NAME): string {
+    return name ? name + ' (' + code + ')' : String(code);
+}
+
+/** What he is on, and what the server offers when that is newer. */
+export function versionLine(): { mine: string; newer: string } {
+    return {
+        mine: versionLabel(),
+        newer: lastKnownCode > APP_VERSION_CODE ? versionLabel(lastKnownCode, lastKnownName) : '',
+    };
 }
 
 /**

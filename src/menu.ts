@@ -29,6 +29,9 @@ export const MENU = {
         barRetry: 'جرّب تاني',
         barOpenLink: 'افتح لينك التنزيل',
         lastFail: 'آخر محاولة تحديث فشلت:',
+        versionOn: 'الإصدار',
+        youHave: 'عندك',
+        available: 'المتاح',
         barAllow: 'اسمح بالتثبيت',
     },
     // Reading the Sat.tv grid from the phone. sat.tv refuses servers, so this is the
