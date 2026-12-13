@@ -6,8 +6,12 @@ name: Refresh schedule feed
 # not rebuild app.js and does not touch the APK.
 
 on:
+  # :23, not :00. GitHub documents that scheduled runs are delayed and can be
+  # dropped during high load, and names the top of the hour as its high-load
+  # window, so a cron sitting on :00 is the one most likely to be skipped.
+  # The watchdog worker (server/feed-watchdog.js) covers whatever still slips.
   schedule:
-    - cron: '0 */2 * * *' # every 2 hours, UTC (GitHub cron has no other zone)
+    - cron: '23 */2 * * *' # every 2 hours, UTC (GitHub cron has no other zone)
   workflow_dispatch:
 
 permissions:
@@ -39,7 +43,7 @@ jobs:
         continue-on-error: true
         env:
           SATTV_PROXY: ${{ secrets.SATTV_PROXY }}
-        run: python3 scripts/fetch-sattv.py --days 4
+        run: python3 scripts/fetch-sattv.py --days 5
 
       - name: Re-scrape elcinema
         run: python3 scripts/refresh.py
