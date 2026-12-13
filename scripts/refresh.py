@@ -31,6 +31,8 @@ MONTHS = {
 # template (identical rows for every day, no المصراوية, no بالحجم العائلي) and the
 # site's own news ticker is from 2014, so it was rejected and elcinema is used
 # with trust 'low'. No operator grid exists for the other three channels.
+import mena as mena_src
+
 CHANNELS = []
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'channels.json'), encoding='utf-8') as fh:
     for c in json.load(fh):
@@ -148,6 +150,24 @@ def parse(h, today):
     return days
 
 
+def merge_today(days, slots):
+    """menachannels wins inside the window it covers; elcinema keeps everything else."""
+    start = min(s[0] for s in slots)
+    end = max(s[0] + timedelta(minutes=s[1]) for s in slots)
+    lo, hi = start.isoformat(), end.isoformat()
+    removed = 0
+    for d in days:
+        kept = [e for e in d['entries'] if not (lo <= e['iso'] < hi)]
+        removed += len(d['entries']) - len(kept)
+        d['entries'] = kept
+    target = days[0]
+    for s in slots:
+        target['entries'].append({'iso': s[0].isoformat(), 'dur': s[1],
+                                  'title': s[2], 'kind': 'برنامج', 'work': None})
+    target['entries'].sort(key=lambda e: e['iso'])
+    return removed
+
+
 def main():
     now = datetime.now(CAIRO)
     age = sattv_merge.age_hours(SATTV, now)
@@ -191,6 +211,17 @@ def main():
         print('carry-forward: no previous feed (%s), a thin scrape will drop the channel' % e,
               file=sys.stderr)
 
+    # menachannels gives the next few hours with real titles, one request for all of
+    # them, and rate-limits hard, so it is fetched once here and never per channel.
+    try:
+        mena_by_id = mena_src.match(
+            mena_src.parse(mena_src.fetch(), now.date()),
+            {c[0]: c[1] for c in CHANNELS})
+        print('menachannels: %d channel(s) matched for today' % len(mena_by_id))
+    except Exception as e:
+        mena_by_id = {}
+        print('menachannels: unavailable (%s)' % e, file=sys.stderr)
+
     out = []
     carried = 0
     for cid, name, sub, stream, country, source, trust in CHANNELS:
@@ -207,6 +238,11 @@ def main():
             # Without this the Nile channels and تين and صدى البلد 2 would be dropped
             # for having no elcinema page at all.
             source = 'sattv'
+        slots = mena_by_id.get(cid)
+        if slots and days:
+            replaced = merge_today(days, slots)
+            if replaced:
+                print('MENA', cid, name, 'replaced %d elcinema entr(ies) for today' % replaced)
         total = sum(len(d['entries']) for d in days)
         if total < 8:
             prev = PREV.get(cid)
