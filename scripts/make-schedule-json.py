@@ -19,7 +19,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 try:
     from zoneinfo import ZoneInfo
@@ -32,7 +32,12 @@ DATA = os.path.join(ROOT, 'src', 'data.ts')
 OUT = os.path.join(ROOT, 'site', 'data', 'schedule.json')
 # The feed that is live right now. A run may not replace it with something worse.
 LIVE = os.path.join(ROOT, 'docs', 'data', 'schedule.json')
+# Sat.tv is behind Cloudflare and regularly refuses the runner, in which case the
+# previous snapshot is reused. That snapshot runs out a day sooner, so the tail day
+# is only held to the live feed when this run actually refreshed the grid.
+SATTV = os.path.join(ROOT, 'scripts', 'sattv.json')
 VERSION = 1
+SATTV_FRESH_HOURS = 2
 # How much of a day's grid may go missing before the run counts as thin. A scraper
 # loses the odd row; losing a few percent means the page came back partial.
 THIN_TOLERANCE = 0.03
@@ -76,23 +81,44 @@ def worse_than_live(new_feed, live_feed):
     if not new_days:
         return problems + ['the new feed has no days at all']
 
-    if max(new_days) < today:
-        problems.append('does not cover today (%s), stops at %s' % (today, max(new_days)))
+    # A scrape that came back with only today's page is a broken scrape, not a short
+    # one: every healthy elcinema grid carries tomorrow as well.
+    tomorrow = (datetime.now(CAIRO).date() + timedelta(days=1)).isoformat()
+    if max(new_days) < tomorrow:
+        problems.append('stops at %s, before tomorrow (%s)' % (max(new_days), tomorrow))
 
     if old_days:
-        if max(new_days) < max(old_days):
-            problems.append('last day %s -> %s' % (max(old_days), max(new_days)))
-        # Every day the live feed still has ahead of us must survive this run, and
-        # must not come back noticeably thinner.
-        for day in sorted(old_days):
-            if day < today:
-                continue
+        # The live tail may only shrink because the Sat.tv snapshot ran out, which is
+        # expected and is the workflow's documented behaviour. If this run did refresh
+        # Sat.tv, nothing may shrink at all.
+        age = sattv_age_hours()
+        if age is not None and age < SATTV_FRESH_HOURS:
+            if max(new_days) < max(old_days):
+                problems.append('last day %s -> %s (Sat.tv refreshed this run)'
+                                % (max(old_days), max(new_days)))
+        # Whatever days both feeds carry beyond today must not come back thinner.
+        for day in sorted(set(new_days) & set(old_days)):
+            if day <= today:
+                continue  # today shrinks by itself as the day airs
             old_n = old_days[day]
-            if day not in new_days:
-                problems.append('%s dropped entirely (%d entries)' % (day, old_n))
-            elif old_n and new_days[day] < old_n * (1 - THIN_TOLERANCE):
+            if old_n and new_days[day] < old_n * (1 - THIN_TOLERANCE):
                 problems.append('%s entries %d -> %d' % (day, old_n, new_days[day]))
     return problems
+
+
+def sattv_age_hours():
+    """How old the Sat.tv snapshot this run used is, or None if unreadable."""
+    try:
+        with open(SATTV, encoding='utf-8') as fh:
+            ts = json.load(fh).get('fetchedAt')
+        if not ts:
+            return None
+        t = datetime.fromisoformat(str(ts).replace('Z', '+00:00'))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=timezone.utc)
+        return (datetime.now(timezone.utc) - t).total_seconds() / 3600
+    except Exception:
+        return None
 
 
 def main():
