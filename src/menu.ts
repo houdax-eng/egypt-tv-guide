@@ -1,6 +1,9 @@
 // Every word in the side menu lives here, so changing a sentence is one edit.
 // Mahmoud sees these two texts in the panel; the parent relayed them word for word.
 export const MENU = {
+    head: {
+        updated: 'آخر تحديث',
+    },
     title: 'القائمة',
     about: {
         title: 'عن التطبيق',
@@ -37,8 +40,8 @@ export const MENU = {
     // Reading the Sat.tv grid from the phone. sat.tv refuses servers, so this is the
     // one part of the refresh that has to happen on his own connection.
     sattv: {
-        title: 'تحديث دليل sat.tv',
-        body: 'شوية قنوات مواعيدها بتتاخد من sat.tv. sat.tv بترفض السيرفرات، فالتحديث بيعمل من موبايلك على الشبكة اللي إنت عليها. دوس مرة وسيبه يشتغل.',
+        title: 'تحديث القنوات',
+        body: 'بيفتح sat.tv ويقرأ منه مواعيد القنوات، وبعدها الجدول بيتحدّث في التطبيق. sat.tv بترفض السيرفرات، فالتحديث بيعمل من موبايلك على الشبكة اللي إنت عليها. دوس مرة وسيبه يشتغل.',
         start: 'ابدأ التحديث',
         retry: 'جرّب تاني',
         opening: 'بفتح sat.tv…',

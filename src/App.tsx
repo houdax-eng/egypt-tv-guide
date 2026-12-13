@@ -980,7 +980,13 @@ export function App() {
                     <span>NowOn</span>
                 </h1>
                 <div className="tv-head-end">
-                    <p className="tv-stamp">{clock(data.generatedAt)}</p>
+                    <p className="tv-stamp">
+                        {MENU.head.updated}{' '}
+                        {dayWord(data.generatedAt, now) === 'النهارده'
+                            ? ''
+                            : dayWord(data.generatedAt, now) + ' '}
+                        {clock(data.generatedAt)}
+                    </p>
                     <button
                         type="button"
                         className="tv-burger"
