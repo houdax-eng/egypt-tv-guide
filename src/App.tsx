@@ -4,7 +4,7 @@ import { coverage, cairoToday, useSchedule } from './schedule';
 import { rememberTab, restoreTab, useAppUpdate } from './updates';
 import { useApkUpdate, checkLatest, openUrl, reasonText, openApkPage, lastFailure, versionLine } from './version';
 import { MENU } from './menu';
-import { refreshSatTv, sattvAvailable, type SatTvState , readLastCrash } from './sattv';
+import { refreshSatTv, sattvAvailable, type SatTvState } from './sattv';
 import {
     addReminder,
     cancelReminder,
@@ -716,12 +716,6 @@ export function App() {
     const [sattv, setSattv] = useState<SatTvState>({ phase: 'idle', text: '' });
     // The WebView shows its own progress; this keeps the same words in the panel in case
     // he hides that sheet to tap a Cloudflare check.
-    const [sattvCrash, setSattvCrash] = useState(false);
-    useEffect(() => {
-        void readLastCrash().then((crashed) => {
-            if (crashed) setSattvCrash(true);
-        });
-    }, []);
     const startSattv = () => {
         setSattv({ phase: 'running', text: MENU.sattv.opening, detail: MENU.sattv.openingHint });
         void refreshSatTv((next) => setSattv(next)).then((final) => setSattv(final));
@@ -1282,12 +1276,18 @@ export function App() {
                         <button
                             type="button"
                             className="tv-menu-row"
-                            aria-expanded={menuItem === 'update'}
+                            disabled={menuUpdate === 'checking'}
                             onClick={() => {
-                                // A tap only opens the panel and re-checks. It never starts
-                                // a download, never opens the installer and never reloads:
-                                // the only button that does any of that is inside the panel.
-                                setMenuItem(menuItem === 'update' ? null : 'update');
+                                if (apkUpdate.phase === 'downloading' || apkUpdate.phase === 'installing') return;
+                                if (apkUpdate.latest) {
+                                    void apkUpdate.install();
+                                    return;
+                                }
+                                if (update.ready) {
+                                    setMenu(false);
+                                    update.apply();
+                                    return;
+                                }
                                 setMenuUpdate('checking');
                                 checkLatest().then((state) => setMenuUpdate(state));
                             }}
@@ -1329,70 +1329,41 @@ export function App() {
                                     : `${MENU.update.versionOn} ${versionLine().mine}`}
                             </span>
                         </button>
-                        {menuItem === 'update' && (
-                            <div className="tv-menu-body">
-                                {apkUpdate.latest || menuUpdate === 'newer' ? (
-                                    <>
-                                        <p>{MENU.update.body}</p>
-                                        <button
-                                            type="button"
-                                            className="tv-stale-btn"
-                                            disabled={
-                                                apkUpdate.phase === 'downloading' ||
-                                                apkUpdate.phase === 'installing'
-                                            }
-                                            onClick={() => void apkUpdate.install()}
-                                        >
-                                            {apkUpdate.phase === 'downloading'
-                                                ? `${MENU.update.downloading} ${apkUpdate.progress}%`
-                                                : MENU.update.start}
-                                        </button>
-                                    </>
-                                ) : (
-                                    <p>{MENU.update.upToDate}</p>
-                                )}
-                                {apkUpdate.phase === 'failed' && (
-                                    <p className="tv-menu-hint">
-                                        {MENU.update.failed} {reasonText(apkUpdate.reason)}
-                                    </p>
-                                )}
-                                {lastFailure() && apkUpdate.phase !== 'failed' && (
-                                    <p className="tv-menu-hint">
-                                        {MENU.update.lastFail} {reasonText(lastFailure())}
-                                    </p>
-                                )}
-                                <p className="tv-menu-hint">
-                                    <button type="button" className="tv-stale-btn" onClick={openApkPage}>
-                                        {MENU.update.barOpenLink}
-                                    </button>
-                                </p>
-                            </div>
-                        )}
 
                         {sattvAvailable() && (
                             <button
                                 type="button"
                                 className="tv-menu-row"
-                                disabled={sattv.phase === 'running' || sattv.phase === 'uploading'}
-                                onClick={() => {
-                                    // One tap does the whole thing: no page opens and there is
-                                    // nothing for him to understand. The row says what is
-                                    // happening and what happened.
-                                    if (sattv.phase === 'running' || sattv.phase === 'uploading') return;
-                                    startSattv();
-                                }}
+                                aria-expanded={menuItem === 'sattv'}
+                                onClick={() => setMenuItem(menuItem === 'sattv' ? null : 'sattv')}
                             >
                                 {MENU.sattv.title}
-                                {sattv.phase !== 'idle' && (
-                                    <span className="tv-menu-hint">{sattv.text}</span>
-                                )}
-                                {sattv.detail && sattv.phase !== 'idle' && (
-                                    <span className="tv-menu-hint">{sattv.detail}</span>
-                                )}
-                                {sattv.phase === 'idle' && sattvCrash && (
-                                    <span className="tv-menu-hint">{MENU.sattv.crashed}</span>
-                                )}
                             </button>
+                        )}
+                        {menuItem === 'sattv' && (
+                            <div className="tv-menu-body">
+                                <p>{MENU.sattv.body}</p>
+                                {sattv.phase === 'idle' && (
+                                    <button type="button" className="tv-stale-btn" onClick={startSattv}>
+                                        {MENU.sattv.start}
+                                    </button>
+                                )}
+                                {(sattv.phase === 'running' || sattv.phase === 'uploading') && (
+                                    <p className="tv-menu-hint">{sattv.text}</p>
+                                )}
+                                {sattv.phase === 'error' && (
+                                    <p className="tv-menu-hint">{sattv.text}</p>
+                                )}
+                                {sattv.phase === 'done' && <p className="tv-menu-hint">{sattv.text}</p>}
+                                {sattv.detail && sattv.phase !== 'idle' && (
+                                    <p className="tv-menu-hint">{sattv.detail}</p>
+                                )}
+                                {sattv.phase === 'error' && (
+                                    <button type="button" className="tv-stale-btn" onClick={startSattv}>
+                                        {MENU.sattv.retry}
+                                    </button>
+                                )}
+                            </div>
                         )}
                     </div>
                 </div>

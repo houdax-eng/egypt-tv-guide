@@ -37,8 +37,6 @@ public class SelfUpdatePlugin extends Plugin {
 
     /** The file the last direct download wrote, so installFile can be called without a path. */
     private static String lastPath = null;
-    private static volatile int directPct = 0;
-    private static volatile boolean directRunning = false;
 
     private DownloadManager manager() {
         return (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
@@ -61,8 +59,6 @@ public class SelfUpdatePlugin extends Plugin {
                 InputStream in = null;
                 FileOutputStream out = null;
                 File target = null;
-                directRunning = true;
-                directPct = 0;
                 try {
                     target = new File(ctx.getFilesDir(), "nowon-update-" + System.currentTimeMillis() + ".apk");
                     conn = (HttpURLConnection) new URL(url).openConnection();
@@ -81,13 +77,17 @@ public class SelfUpdatePlugin extends Plugin {
                     byte[] buf = new byte[16384];
                     long done = 0;
                     int n;
+                    int lastPct = -1;
                     while ((n = in.read(buf)) > 0) {
                         out.write(buf, 0, n);
                         done += n;
-                        // A plain field, read by directStatus(). Nothing is pushed across
-                        // threads from here: a throw on a worker thread would take the
-                        // whole process down with it.
-                        directPct = total > 0 ? (int) (done * 100 / total) : 0;
+                        int pct = total > 0 ? (int) (done * 100 / total) : 0;
+                        if (pct != lastPct) {
+                            lastPct = pct;
+                            JSObject p = new JSObject();
+                            p.put("percent", pct);
+                            notifyListeners("progress", p);
+                        }
                     }
                     out.flush();
                     if (total > 0 && done != total) {
@@ -103,10 +103,9 @@ public class SelfUpdatePlugin extends Plugin {
                     ret.put("path", lastPath);
                     ret.put("bytes", done);
                     call.resolve(ret);
-                } catch (Throwable e) {
-                    rejectLater(call, "download failed: " + e);
+                } catch (Exception e) {
+                    rejectLater(call, "download failed: " + e.getMessage());
                 } finally {
-                    directRunning = false;
                     try {
                         if (in != null) in.close();
                     } catch (Exception ignored) {
@@ -122,61 +121,7 @@ public class SelfUpdatePlugin extends Plugin {
     }
 
     private void rejectLater(PluginCall call, String why) {
-        try {
-            call.reject(why);
-        } catch (Throwable ignored) {
-            // The web view may already be gone; there is nobody left to tell.
-        }
-    }
-
-    /** How far the direct download has got, without pushing anything across threads. */
-    @PluginMethod
-    public void directStatus(PluginCall call) {
-        JSObject ret = new JSObject();
-        ret.put("running", directRunning);
-        ret.put("percent", directPct);
-        call.resolve(ret);
-    }
-
-    /**
-     * Checks, without launching anything, whether the installer path can work at all.
-     * If it cannot, the menu says why instead of the app dying on a tap.
-     */
-    @PluginMethod
-    public void diagnose(PluginCall call) {
-        JSObject ret = new JSObject();
-        Context ctx = getContext();
-        try {
-            File dir = ctx.getFilesDir();
-            ret.put("filesDir", dir == null ? "" : dir.getAbsolutePath());
-            File probe = new File(dir, "probe.txt");
-            try {
-                FileOutputStream o = new FileOutputStream(probe);
-                o.write(1);
-                o.close();
-            } catch (Throwable e) {
-                ret.put("write", "cannot write: " + e);
-            }
-            try {
-                Uri u = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", probe);
-                ret.put("provider", u == null ? "null uri" : u.toString());
-            } catch (Throwable e) {
-                ret.put("provider", "provider failed: " + e);
-            }
-            probe.delete();
-            boolean allowed = true;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                allowed = ctx.getPackageManager().canRequestPackageInstalls();
-            }
-            ret.put("canInstall", allowed);
-            ret.put("sdk", Build.VERSION.SDK_INT);
-            ret.put("activity", getActivity() != null);
-            ret.put("ok", true);
-        } catch (Throwable e) {
-            ret.put("ok", false);
-            ret.put("error", String.valueOf(e));
-        }
-        call.resolve(ret);
+        call.reject(why);
     }
 
     @PluginMethod
@@ -213,16 +158,12 @@ public class SelfUpdatePlugin extends Plugin {
             Intent i = new Intent(Intent.ACTION_VIEW);
             i.setDataAndType(uri, "application/vnd.android.package-archive");
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-            if (getActivity() != null) {
-                getActivity().startActivity(i);
-            } else {
-                ctx.startActivity(i);
-            }
+            ctx.startActivity(i);
             JSObject ret = new JSObject();
             ret.put("started", true);
             call.resolve(ret);
-        } catch (Throwable e) {
-            call.reject("could not open the installer: " + e);
+        } catch (Exception e) {
+            call.reject("could not open the installer: " + e.getMessage());
         }
     }
 

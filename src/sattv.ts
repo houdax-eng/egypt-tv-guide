@@ -6,12 +6,7 @@ import { MENU } from './menu';
 // the phone is on. The reading is a native plugin; the upload is here; the commit and
 // the feed rebuild happen in the worker, which is the only place the repo token lives.
 type SatTvResult = { rowsJson: string; daysJson: string };
-type SatTvNative = {
-    run(opts: { days?: number }): Promise<SatTvResult>;
-    progress?(): Promise<{ text?: string; detail?: string }>;
-    lastCrash?(): Promise<{ crashed?: boolean; at?: number; why?: string }>;
-    clearCrash?(): Promise<unknown>;
-};
+type SatTvNative = { run(opts: { days?: number }): Promise<SatTvResult> };
 
 type CapWindow = {
     Capacitor?: {
@@ -48,23 +43,6 @@ export type SatTvState = {
 };
 
 export const sattvAvailable = () => nativePlugin() !== null;
-
-/**
- * Whether the last sat.tv run died before it finished. A WebView whose renderer is killed
- * takes the app with it, so this is the only way the app can say what happened.
- */
-export async function readLastCrash(): Promise<boolean> {
-    const plugin = nativePlugin();
-    if (!plugin || !plugin.lastCrash) return false;
-    try {
-        const res = await plugin.lastCrash();
-        const crashed = !!res?.crashed;
-        if (crashed && plugin.clearCrash) await plugin.clearCrash();
-        return crashed;
-    } catch {
-        return false;
-    }
-}
 
 type Failure = { code?: string; message?: string };
 
@@ -115,31 +93,12 @@ export async function refreshSatTv(onProgress: (s: SatTvState) => void): Promise
         return { phase: 'error', text: MENU.sattv.needsApp };
     }
     onProgress({ phase: 'running', text: MENU.sattv.opening, detail: MENU.sattv.openingHint });
-    // The native side reports what it is doing, day by day, and the row shows it. This
-    // is a poll rather than a callback so nothing is pushed across threads natively.
-    let last = '';
-    const timer = window.setInterval(() => {
-        if (!plugin.progress) return;
-        plugin.progress()
-            .then((res) => {
-                const text = String(res?.text || '');
-                const detail = String(res?.detail || '');
-                const line = text + '|' + detail;
-                if (text && line !== last) {
-                    last = line;
-                    onProgress({ phase: 'running', text, detail });
-                }
-            })
-            .catch(() => {});
-    }, 1500);
     let scraped: SatTvResult;
     try {
         scraped = await plugin.run({ days: 4 });
     } catch (err) {
-        window.clearInterval(timer);
         return { phase: 'error', text: messageFor(err as Failure) };
     }
-    window.clearInterval(timer);
     let rows: string[] = [];
     let days: string[] = [];
     try {
