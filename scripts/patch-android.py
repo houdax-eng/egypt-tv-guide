@@ -246,15 +246,20 @@ if 'nowonKeystore' not in gtext:
     gtext = re.sub(r'signingConfig\s+signingConfigs\.\w+',
                    'signingConfig signingConfigs.nowonKeystore', gtext)
     if 'signingConfig signingConfigs.nowonKeystore' not in gtext:
-        gtext = re.sub(r'(debug\s*\{)',
-                       lambda m: m.group(1) + '\n            signingConfig signingConfigs.nowonKeystore',
-                       gtext, count=1)
+        # The template has no debug block at all, so the debug buildType falls back to
+        # the throwaway key. Give it one that points at ours.
+        gtext = re.sub(
+            r'(buildTypes\s*\{)',
+            lambda m: m.group(1) + '\n        debug {\n'
+                      '            signingConfig signingConfigs.nowonKeystore\n'
+                      '        }',
+            gtext, count=1)
     gradle.write_text(gtext, encoding='utf-8')
 gtext = gradle.read_text(encoding='utf-8')
 if 'nowonKeystore' not in gtext or 'signingConfig signingConfigs.nowonKeystore' not in gtext:
     print('---- app/build.gradle signing lines ----')
     for line in gtext.splitlines():
-        if 'signing' in line.lower():
+        if 'signing' in line.lower() or 'nowon' in line.lower() or 'storeFile' in line.lower():
             print('  ' + line.strip())
     fail('the stable signing config was not applied to app/build.gradle')
 print('signing: the app is signed with the stable key')
