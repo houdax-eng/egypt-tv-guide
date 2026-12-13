@@ -227,6 +227,18 @@ public class SatTvPlugin extends Plugin {
         activity.addContentView(root, new FrameLayout.LayoutParams(1, 1));
     }
 
+    /** Nothing that happens inside the sat.tv fetch may reach the main thread uncaught. */
+    private void safe(Runnable r) {
+        try {
+            r.run();
+        } catch (Throwable e) {
+            try {
+                finishError("INTERNAL", "حصل خطأ في تحديث القنوات. (" + e + ")");
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
     private void setStatus(String main, String sub) {
         progressMain = main == null ? "" : main;
         progressSub = sub == null ? "" : sub;
