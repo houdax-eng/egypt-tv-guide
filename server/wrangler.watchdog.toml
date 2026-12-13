@@ -1,0 +1,17 @@
+name = "nowon-feed-watchdog"
+main = "feed-watchdog.js"
+compatibility_date = "2026-12-01"
+
+# Watches the published feed and dispatches the refresh workflow when it goes
+# stale, so a dropped GitHub scheduled run is not the end of the story.
+# The token is a secret, not a var: npx wrangler secret put GITHUB_TOKEN --config server/wrangler.watchdog.toml
+
+[vars]
+GITHUB_REPO = "houdax-eng/egypt-tv-guide"
+GITHUB_WORKFLOW = "refresh.yml"
+FEED_URL = "https://houdax-eng.github.io/egypt-tv-guide/data/schedule.json"
+MAX_AGE_HOURS = "3"
+MIN_GAP_MINUTES = "60"
+
+[triggers]
+crons = ["*/30 * * * *"]
