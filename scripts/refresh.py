@@ -180,13 +180,18 @@ def main():
     out = []
     for cid, name, sub, stream, country, source, trust in CHANNELS:
         h = pages.get(cid, '')
-        if len(h) < 5000:
-            print('FETCH FAILED', cid, name, file=sys.stderr)
-            continue
-        days = to_calendar_days(apply_offset(parse(h, now), OFFSETS.get(cid, 0)))
+        elc_ok = len(h) >= 5000
+        if not elc_ok:
+            print('FETCH FAILED', cid, name, '(elcinema)', file=sys.stderr)
+        days = to_calendar_days(apply_offset(parse(h, now), OFFSETS.get(cid, 0))) if elc_ok else []
         days, sat_source = sattv_merge.merge_channel(cid, days, SATTV)
         if sat_source:
             source = sat_source
+        elif days and not elc_ok:
+            # elcinema has nothing for this one, so the Sat.tv grid is the channel.
+            # Without this the Nile channels and تين and صدى البلد 2 would be dropped
+            # for having no elcinema page at all.
+            source = 'sattv'
         total = sum(len(d['entries']) for d in days)
         if total < 8:
             print('SKIP thin', cid, name, total, file=sys.stderr)

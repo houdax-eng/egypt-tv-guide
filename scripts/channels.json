@@ -1,893 +1,956 @@
 [
- {
-  "id": 1203,
-  "name": "أون إي",
-  "country": "مصر",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1134,
-  "name": "أون دراما",
-  "country": "مصر",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1278,
-  "name": "إم بي سي مصر 2",
-  "country": "مصر",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1137,
-  "name": "الحياة",
-  "country": "مصر",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1280,
-  "name": "العاشرة",
-  "country": "مصر",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1174,
-  "name": "القاهرة والناس",
-  "country": "مصر",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1252,
-  "name": "القاهرة والناس 2",
-  "country": "مصر",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1145,
-  "name": "المحور",
-  "country": "مصر",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1119,
-  "name": "المصرية",
-  "country": "مصر",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1193,
-  "name": "النهار",
-  "country": "مصر",
-  "genre": "عامة",
-  "stream": "https://www.ennaharonline.com/live/",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1223,
-  "name": "النهار دراما",
-  "country": "مصر",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1290,
-  "name": "دي إم سي",
-  "country": "مصر",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1292,
-  "name": "دي إم سي دراما",
-  "country": "مصر",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1198,
-  "name": "سي بي سي",
-  "country": "مصر",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1199,
-  "name": "سي بي سي دراما",
-  "country": "مصر",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1176,
-  "name": "سيما",
-  "country": "مصر",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1226,
-  "name": "صدى البلد",
-  "country": "مصر",
-  "genre": "عامة",
-  "stream": "https://elbaladtv.net/live",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1227,
-  "name": "صدى البلد دراما",
-  "country": "مصر",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1101,
-  "name": "قناة مصر الأولى",
-  "country": "مصر",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1371,
-  "name": "ميكس بالعربي",
-  "country": "مصر",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1373,
-  "name": "ميكس وان",
-  "country": "مصر",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1405,
-  "name": "وان دراما",
-  "country": "مصر",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1204,
-  "name": "آي فيلم",
-  "country": "إيران",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1314,
-  "name": "الأردن",
-  "country": "الأردن",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1299,
-  "name": "رؤيا",
-  "country": "الأردن",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1298,
-  "name": "عَمان",
-  "country": "الأردن",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1136,
-  "name": "أبو ظبي",
-  "country": "الإمارات",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1394,
-  "name": "أو إس إن شو كايس",
-  "country": "الإمارات",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1392,
-  "name": "أو إس إن فاميلي موفيز",
-  "country": "الإمارات",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1395,
-  "name": "أو إس إن كرايم",
-  "country": "الإمارات",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1257,
-  "name": "أو إس إن كوميدي",
-  "country": "الإمارات",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1211,
-  "name": "أو إس إن موفيز أكشن",
-  "country": "الإمارات",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1213,
-  "name": "أو إس إن موفيز بريميير",
-  "country": "الإمارات",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1391,
-  "name": "أو إس إن موفيز هوليوود",
-  "country": "الإمارات",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1393,
-  "name": "أو إس إن وان",
-  "country": "الإمارات",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1205,
-  "name": "أو إس إن ياهلا",
-  "country": "الإمارات",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1390,
-  "name": "أو إس إن ياهلا بالعربي",
-  "country": "الإمارات",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1188,
-  "name": "الشارقة",
-  "country": "الإمارات",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1264,
-  "name": "الظفرة",
-  "country": "الإمارات",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1302,
-  "name": "الفجيرة",
-  "country": "الإمارات",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1135,
-  "name": "اﻹمارات",
-  "country": "الإمارات",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1169,
-  "name": "دبي",
-  "country": "الإمارات",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1283,
-  "name": "دبي زمان",
-  "country": "الإمارات",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1261,
-  "name": "زي ألوان",
-  "country": "الإمارات",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1330,
-  "name": "ستار أكشن",
-  "country": "الإمارات",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1212,
-  "name": "ستار موفيز",
-  "country": "الإمارات",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1329,
-  "name": "ستار ورلد",
-  "country": "الإمارات",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1177,
-  "name": "سما دبي",
-  "country": "الإمارات",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1315,
-  "name": "الشروق الجزائرية",
-  "country": "الجزائر",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1297,
-  "name": "إس بي سي",
-  "country": "السعودية",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1341,
-  "name": "إل بي سي",
-  "country": "السعودية",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1127,
-  "name": "إم بي سي",
-  "country": "السعودية",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1128,
-  "name": "إم بي سي 2",
-  "country": "السعودية",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1241,
-  "name": "إم بي سي 3",
-  "country": "السعودية",
-  "genre": "أطفال",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1129,
-  "name": "إم بي سي 4",
-  "country": "السعودية",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1354,
-  "name": "إم بي سي 5",
-  "country": "السعودية",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1130,
-  "name": "إم بي سي أكشن",
-  "country": "السعودية",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1340,
-  "name": "إم بي سي العراق",
-  "country": "السعودية",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1259,
-  "name": "إم بي سي بوليوود",
-  "country": "السعودية",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1194,
-  "name": "إم بي سي دراما",
-  "country": "السعودية",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1131,
-  "name": "إم بي سي دراما +",
-  "country": "السعودية",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1132,
-  "name": "إم بي سي ماكس",
-  "country": "السعودية",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1239,
-  "name": "إم بي سي مصر",
-  "country": "السعودية",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1399,
-  "name": "إم بي سي مصر دراما",
-  "country": "السعودية",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1352,
-  "name": "السعودية",
-  "country": "السعودية",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1366,
-  "name": "ذكريات",
-  "country": "السعودية",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1149,
-  "name": "روتانا خليجية",
-  "country": "السعودية",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1147,
-  "name": "روتانا دراما",
-  "country": "السعودية",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1289,
-  "name": "روتانا سينما",
-  "country": "السعودية",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1148,
-  "name": "روتانا سينما مصر",
-  "country": "السعودية",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1217,
-  "name": "روتانا كلاسيك",
-  "country": "السعودية",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1358,
-  "name": "روتانا كوميدي",
-  "country": "السعودية",
-  "genre": "كوميدي",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1401,
-  "name": "ماسة",
-  "country": "السعودية",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1242,
-  "name": "نتورك بالعربية",
-  "country": "السعودية",
-  "genre": "أطفال",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1306,
-  "name": "الرشيد",
-  "country": "العراق",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1301,
-  "name": "السومرية",
-  "country": "العراق",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1269,
-  "name": "الشرقية",
-  "country": "العراق",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1349,
-  "name": "العراقية",
-  "country": "العراق",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1367,
-  "name": "يو تي في",
-  "country": "العراق",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1312,
-  "name": "الأولى المغربية",
-  "country": "المغرب",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1339,
-  "name": "السعيدة",
-  "country": "اليمن",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1374,
-  "name": "تلفزيون حضرموت",
-  "country": "اليمن",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1304,
-  "name": "نسمة",
-  "country": "تونس",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1313,
-  "name": "ال تي في",
-  "country": "سوريا",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1398,
-  "name": "الثانية",
-  "country": "سوريا",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1317,
-  "name": "عمان",
-  "country": "عُمان",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1382,
-  "name": "التلفزيون العربي 2",
-  "country": "قطر",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1309,
-  "name": "بي إن دراما",
-  "country": "قطر",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1327,
-  "name": "بي إن سيريس",
-  "country": "قطر",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1328,
-  "name": "بي إن سيريس إتش دي 2",
-  "country": "قطر",
-  "genre": "مسلسلات",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1323,
-  "name": "بي إن موفيز أكشن",
-  "country": "قطر",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1322,
-  "name": "بي إن موفيز بريمير",
-  "country": "قطر",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1324,
-  "name": "بي إن موفيز دراما",
-  "country": "قطر",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1325,
-  "name": "بي إن موفيز فاميلي",
-  "country": "قطر",
-  "genre": "أفلام",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1168,
-  "name": "إل بي سي آي",
-  "country": "لبنان",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1296,
-  "name": "إم تي في",
-  "country": "لبنان",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1246,
-  "name": "ال دي سي",
-  "country": "لبنان",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1216,
-  "name": "الجديد",
-  "country": "لبنان",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- },
- {
-  "id": 1383,
-  "name": "الوسط",
-  "country": "ليبيا",
-  "genre": "عامة",
-  "stream": "",
-  "source": "elcinema",
-  "trust": "ok"
- }
+  {
+    "id": 1203,
+    "name": "أون إي",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1134,
+    "name": "أون دراما",
+    "country": "مصر",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1278,
+    "name": "إم بي سي مصر 2",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1137,
+    "name": "الحياة",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1280,
+    "name": "العاشرة",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1174,
+    "name": "القاهرة والناس",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1252,
+    "name": "القاهرة والناس 2",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1145,
+    "name": "المحور",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1119,
+    "name": "المصرية",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1193,
+    "name": "النهار",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "https://www.ennaharonline.com/live/",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1223,
+    "name": "النهار دراما",
+    "country": "مصر",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1290,
+    "name": "دي إم سي",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1292,
+    "name": "دي إم سي دراما",
+    "country": "مصر",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1198,
+    "name": "سي بي سي",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1199,
+    "name": "سي بي سي دراما",
+    "country": "مصر",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1176,
+    "name": "سيما",
+    "country": "مصر",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1226,
+    "name": "صدى البلد",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "https://elbaladtv.net/live",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1227,
+    "name": "صدى البلد دراما",
+    "country": "مصر",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1101,
+    "name": "قناة مصر الأولى",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1371,
+    "name": "ميكس بالعربي",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1373,
+    "name": "ميكس وان",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1405,
+    "name": "وان دراما",
+    "country": "مصر",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1204,
+    "name": "آي فيلم",
+    "country": "إيران",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1314,
+    "name": "الأردن",
+    "country": "الأردن",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1299,
+    "name": "رؤيا",
+    "country": "الأردن",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1298,
+    "name": "عَمان",
+    "country": "الأردن",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1136,
+    "name": "أبو ظبي",
+    "country": "الإمارات",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1394,
+    "name": "أو إس إن شو كايس",
+    "country": "الإمارات",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1392,
+    "name": "أو إس إن فاميلي موفيز",
+    "country": "الإمارات",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1395,
+    "name": "أو إس إن كرايم",
+    "country": "الإمارات",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1257,
+    "name": "أو إس إن كوميدي",
+    "country": "الإمارات",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1211,
+    "name": "أو إس إن موفيز أكشن",
+    "country": "الإمارات",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1213,
+    "name": "أو إس إن موفيز بريميير",
+    "country": "الإمارات",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1391,
+    "name": "أو إس إن موفيز هوليوود",
+    "country": "الإمارات",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1393,
+    "name": "أو إس إن وان",
+    "country": "الإمارات",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1205,
+    "name": "أو إس إن ياهلا",
+    "country": "الإمارات",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1390,
+    "name": "أو إس إن ياهلا بالعربي",
+    "country": "الإمارات",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1188,
+    "name": "الشارقة",
+    "country": "الإمارات",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1264,
+    "name": "الظفرة",
+    "country": "الإمارات",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1302,
+    "name": "الفجيرة",
+    "country": "الإمارات",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1135,
+    "name": "اﻹمارات",
+    "country": "الإمارات",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1169,
+    "name": "دبي",
+    "country": "الإمارات",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1283,
+    "name": "دبي زمان",
+    "country": "الإمارات",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1261,
+    "name": "زي ألوان",
+    "country": "الإمارات",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1330,
+    "name": "ستار أكشن",
+    "country": "الإمارات",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1212,
+    "name": "ستار موفيز",
+    "country": "الإمارات",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1329,
+    "name": "ستار ورلد",
+    "country": "الإمارات",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1177,
+    "name": "سما دبي",
+    "country": "الإمارات",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1315,
+    "name": "الشروق الجزائرية",
+    "country": "الجزائر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1297,
+    "name": "إس بي سي",
+    "country": "السعودية",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1341,
+    "name": "إل بي سي",
+    "country": "السعودية",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1127,
+    "name": "إم بي سي",
+    "country": "السعودية",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1128,
+    "name": "إم بي سي 2",
+    "country": "السعودية",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1241,
+    "name": "إم بي سي 3",
+    "country": "السعودية",
+    "genre": "أطفال",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1129,
+    "name": "إم بي سي 4",
+    "country": "السعودية",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1354,
+    "name": "إم بي سي 5",
+    "country": "السعودية",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1130,
+    "name": "إم بي سي أكشن",
+    "country": "السعودية",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1340,
+    "name": "إم بي سي العراق",
+    "country": "السعودية",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1259,
+    "name": "إم بي سي بوليوود",
+    "country": "السعودية",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1194,
+    "name": "إم بي سي دراما",
+    "country": "السعودية",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1131,
+    "name": "إم بي سي دراما +",
+    "country": "السعودية",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1132,
+    "name": "إم بي سي ماكس",
+    "country": "السعودية",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1239,
+    "name": "إم بي سي مصر",
+    "country": "السعودية",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1399,
+    "name": "إم بي سي مصر دراما",
+    "country": "السعودية",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1352,
+    "name": "السعودية",
+    "country": "السعودية",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1366,
+    "name": "ذكريات",
+    "country": "السعودية",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1149,
+    "name": "روتانا خليجية",
+    "country": "السعودية",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1147,
+    "name": "روتانا دراما",
+    "country": "السعودية",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1289,
+    "name": "روتانا سينما",
+    "country": "السعودية",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1148,
+    "name": "روتانا سينما مصر",
+    "country": "السعودية",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1217,
+    "name": "روتانا كلاسيك",
+    "country": "السعودية",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1358,
+    "name": "روتانا كوميدي",
+    "country": "السعودية",
+    "genre": "كوميدي",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1401,
+    "name": "ماسة",
+    "country": "السعودية",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1242,
+    "name": "نتورك بالعربية",
+    "country": "السعودية",
+    "genre": "أطفال",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1306,
+    "name": "الرشيد",
+    "country": "العراق",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1301,
+    "name": "السومرية",
+    "country": "العراق",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1269,
+    "name": "الشرقية",
+    "country": "العراق",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1349,
+    "name": "العراقية",
+    "country": "العراق",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1367,
+    "name": "يو تي في",
+    "country": "العراق",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1312,
+    "name": "الأولى المغربية",
+    "country": "المغرب",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1339,
+    "name": "السعيدة",
+    "country": "اليمن",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1374,
+    "name": "تلفزيون حضرموت",
+    "country": "اليمن",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1304,
+    "name": "نسمة",
+    "country": "تونس",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1313,
+    "name": "ال تي في",
+    "country": "سوريا",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1398,
+    "name": "الثانية",
+    "country": "سوريا",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1317,
+    "name": "عمان",
+    "country": "عُمان",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1382,
+    "name": "التلفزيون العربي 2",
+    "country": "قطر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1309,
+    "name": "بي إن دراما",
+    "country": "قطر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1327,
+    "name": "بي إن سيريس",
+    "country": "قطر",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1328,
+    "name": "بي إن سيريس إتش دي 2",
+    "country": "قطر",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1323,
+    "name": "بي إن موفيز أكشن",
+    "country": "قطر",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1322,
+    "name": "بي إن موفيز بريمير",
+    "country": "قطر",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1324,
+    "name": "بي إن موفيز دراما",
+    "country": "قطر",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1325,
+    "name": "بي إن موفيز فاميلي",
+    "country": "قطر",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1168,
+    "name": "إل بي سي آي",
+    "country": "لبنان",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1296,
+    "name": "إم تي في",
+    "country": "لبنان",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1246,
+    "name": "ال دي سي",
+    "country": "لبنان",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1216,
+    "name": "الجديد",
+    "country": "لبنان",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1383,
+    "name": "الوسط",
+    "country": "ليبيا",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1336,
+    "name": "ماسبيرو زمان",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 1156,
+    "name": "نايل دراما",
+    "country": "مصر",
+    "genre": "مسلسلات",
+    "stream": "",
+    "source": "elcinema",
+    "trust": "ok"
+  },
+  {
+    "id": 9001,
+    "name": "تين",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "sattv",
+    "trust": "ok"
+  },
+  {
+    "id": 9002,
+    "name": "صدى البلد 2",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "sattv",
+    "trust": "ok"
+  },
+  {
+    "id": 9003,
+    "name": "نايل سينما",
+    "country": "مصر",
+    "genre": "أفلام",
+    "stream": "",
+    "source": "sattv",
+    "trust": "ok"
+  },
+  {
+    "id": 9004,
+    "name": "نايل سبورت",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "sattv",
+    "trust": "ok"
+  },
+  {
+    "id": 9005,
+    "name": "نايل لايف",
+    "country": "مصر",
+    "genre": "عامة",
+    "stream": "",
+    "source": "sattv",
+    "trust": "ok"
+  }
 ]
