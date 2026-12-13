@@ -9,26 +9,165 @@ import android.os.Build;
 import android.os.Environment;
 import android.provider.Settings;
 
+import androidx.core.content.FileProvider;
+
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
 /**
  * Downloads the new APK and hands it to Android's own installer.
  *
- * Nothing here installs anything silently: the system installer is what asks for the
- * final tap, and on Android 8+ the user has to allow this app to install packages once
- * before that screen will appear. Every step reports back to JS so the app can show an
- * honest state instead of guessing.
+ * Two ways in. downloadDirect does the HTTP itself and reports its own progress and
+ * its own failure, so a missing DownloadManager id can no longer dead-end the update.
+ * download() is the DownloadManager route, kept as the fallback. Nothing here installs
+ * anything silently: the system installer asks for the final tap, and on Android 8+ the
+ * user has to allow this app to install packages once.
  */
 @CapacitorPlugin(name = "SelfUpdate")
 public class SelfUpdatePlugin extends Plugin {
 
+    /** The file the last direct download wrote, so installFile can be called without a path. */
+    private static String lastPath = null;
+
     private DownloadManager manager() {
         return (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
     }
+
+    // ---- our own download ---------------------------------------------------
+
+    @PluginMethod
+    public void downloadDirect(final PluginCall call) {
+        final String url = call.getString("url");
+        if (url == null || url.isEmpty()) {
+            call.reject("no url");
+            return;
+        }
+        final Context ctx = getContext();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                HttpURLConnection conn = null;
+                InputStream in = null;
+                FileOutputStream out = null;
+                File target = null;
+                try {
+                    target = new File(ctx.getFilesDir(), "nowon-update-" + System.currentTimeMillis() + ".apk");
+                    conn = (HttpURLConnection) new URL(url).openConnection();
+                    conn.setInstanceFollowRedirects(true);
+                    conn.setConnectTimeout(20000);
+                    conn.setReadTimeout(30000);
+                    conn.setRequestProperty("User-Agent", "NowOn");
+                    int code = conn.getResponseCode();
+                    if (code != HttpURLConnection.HTTP_OK) {
+                        rejectLater(call, "http " + code);
+                        return;
+                    }
+                    long total = conn.getContentLength();
+                    in = conn.getInputStream();
+                    out = new FileOutputStream(target);
+                    byte[] buf = new byte[16384];
+                    long done = 0;
+                    int n;
+                    int lastPct = -1;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                        done += n;
+                        int pct = total > 0 ? (int) (done * 100 / total) : 0;
+                        if (pct != lastPct) {
+                            lastPct = pct;
+                            JSObject p = new JSObject();
+                            p.put("percent", pct);
+                            notifyListeners("progress", p);
+                        }
+                    }
+                    out.flush();
+                    if (total > 0 && done != total) {
+                        rejectLater(call, "short file " + done + " of " + total);
+                        return;
+                    }
+                    if (done <= 0) {
+                        rejectLater(call, "empty file");
+                        return;
+                    }
+                    lastPath = target.getAbsolutePath();
+                    JSObject ret = new JSObject();
+                    ret.put("path", lastPath);
+                    ret.put("bytes", done);
+                    call.resolve(ret);
+                } catch (Exception e) {
+                    rejectLater(call, "download failed: " + e.getMessage());
+                } finally {
+                    try {
+                        if (in != null) in.close();
+                    } catch (Exception ignored) {
+                    }
+                    try {
+                        if (out != null) out.close();
+                    } catch (Exception ignored) {
+                    }
+                    if (conn != null) conn.disconnect();
+                }
+            }
+        }).start();
+    }
+
+    private void rejectLater(PluginCall call, String why) {
+        call.reject(why);
+    }
+
+    @PluginMethod
+    public void installFile(PluginCall call) {
+        Context ctx = getContext();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && !ctx.getPackageManager().canRequestPackageInstalls()) {
+            JSObject ret = new JSObject();
+            ret.put("needsPermission", true);
+            try {
+                Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + ctx.getPackageName()));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(i);
+            } catch (Exception ignored) {
+                // Some builds do not expose that screen; the caller is still told.
+            }
+            call.resolve(ret);
+            return;
+        }
+        String path = call.getString("path");
+        if (path == null || path.isEmpty()) path = lastPath;
+        if (path == null || path.isEmpty()) {
+            call.reject("no apk file");
+            return;
+        }
+        File f = new File(path);
+        if (!f.exists() || f.length() == 0) {
+            call.reject("the apk file is missing");
+            return;
+        }
+        try {
+            Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", f);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(uri, "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(i);
+            JSObject ret = new JSObject();
+            ret.put("started", true);
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.reject("could not open the installer: " + e.getMessage());
+        }
+    }
+
+    // ---- DownloadManager, the fallback --------------------------------------
 
     @PluginMethod
     public void download(PluginCall call) {
@@ -43,10 +182,13 @@ public class SelfUpdatePlugin extends Plugin {
             req.setDescription("تحديث التطبيق");
             req.setMimeType("application/vnd.android.package-archive");
             req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
-            req.setDestinationInExternalFilesDir(getContext(), Environment.DIRECTORY_DOWNLOADS, "nowon-update.apk");
+            // A fixed name makes every retry fail once a first attempt left a file behind.
+            String name = "nowon-update-" + System.currentTimeMillis() + ".apk";
+            req.setDestinationInExternalFilesDir(getContext(), Environment.DIRECTORY_DOWNLOADS, name);
             long id = manager().enqueue(req);
             JSObject ret = new JSObject();
             ret.put("id", id);
+            ret.put("downloadId", id);
             call.resolve(ret);
         } catch (Exception e) {
             call.reject("could not start the download: " + e.getMessage());

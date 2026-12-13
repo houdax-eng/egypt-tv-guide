@@ -187,6 +187,39 @@ if 'REQUEST_INSTALL_PACKAGES' not in mtext0:
     man.write_text(mtext0, encoding='utf-8')
 print('self-update: plugin copied, registered, REQUEST_INSTALL_PACKAGES declared')
 
+# The direct download writes the APK into the app's own files dir and hands it to the
+# installer through a FileProvider. Without this the installer intent has no readable
+# URI and the install would fail on every Android 7+ phone.
+man = AND / 'app/src/main/AndroidManifest.xml'
+mtext_p = man.read_text(encoding='utf-8')
+if 'fileprovider' not in mtext_p:
+    provider = (
+        '        <provider\n'
+        '            android:name="androidx.core.content.FileProvider"\n'
+        '            android:authorities="${applicationId}.fileprovider"\n'
+        '            android:exported="false"\n'
+        '            android:grantUriPermissions="true">\n'
+        '            <meta-data\n'
+        '                android:name="android.support.FILE_PROVIDER_PATHS"\n'
+        '                android:resource="@xml/file_paths" />\n'
+        '        </provider>\n'
+    )
+    mtext_p = mtext_p.replace('</application>', provider + '    </application>', 1)
+    man.write_text(mtext_p, encoding='utf-8')
+xml_dir = RES / 'xml'
+xml_dir.mkdir(parents=True, exist_ok=True)
+(xml_dir / 'file_paths.xml').write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<paths>\n'
+    '    <files-path name="apk" path="." />\n'
+    '</paths>\n', encoding='utf-8')
+mtext_p = man.read_text(encoding='utf-8')
+if 'fileprovider' not in mtext_p or '@xml/file_paths' not in mtext_p:
+    fail('FileProvider was not added to the manifest')
+if not (xml_dir / 'file_paths.xml').exists():
+    fail('file_paths.xml was not written')
+print('self-update: FileProvider declared for the direct download')
+
 # --- sat.tv fetch -----------------------------------------------------------
 # Same deal as the self-updater: android/ is regenerated on every CI run, so the
 # plugin class and its registration are applied here. It reads the Sat.tv guide

@@ -8,8 +8,8 @@ import { feedUrl } from './schedule';
 // that permission is missing rather than pretending the update happened.
 //
 // Bump APP_VERSION_CODE in the same commit that publishes a new APK.
-export const APP_VERSION_NAME = '1.5';
-export const APP_VERSION_CODE = 6;
+export const APP_VERSION_NAME = '1.6';
+export const APP_VERSION_CODE = 7;
 
 const DISMISS_KEY = 'nowon.update.dismissed.v1';
 const LAST_FAIL_KEY = 'nowon.update.lastFailure.v1';
@@ -24,9 +24,15 @@ export type UpdatePhase = 'idle' | 'downloading' | 'installing' | 'needsPermissi
 type Latest = { code: number; url: string };
 
 type SelfUpdate = {
-    download?: (o: { url: string }) => Promise<{ id: number }>;
+    download?: (o: { url: string }) => Promise<{ id?: number; downloadId?: number }>;
     status?: (o: { id: number }) => Promise<{ state: string; progress?: number; reason?: string }>;
     install?: (o: { id: number }) => Promise<{ needsPermission?: boolean; started?: boolean }>;
+    downloadDirect?: (o: { url: string }) => Promise<{ path?: string; bytes?: number }>;
+    installFile?: (o: { path?: string }) => Promise<{ needsPermission?: boolean; started?: boolean }>;
+    addListener?: (
+        event: string,
+        cb: (d: { percent?: number }) => void,
+    ) => Promise<{ remove?: () => void }> | { remove?: () => void };
     canInstall?: () => Promise<{ allowed: boolean }>;
 };
 
@@ -141,6 +147,9 @@ export function reasonText(reason: string): string {
     if (/gone/i.test(raw)) return 'نظام التنزيل ضيّع الطلب';
     if (/timeout/i.test(raw)) return 'التنزيل خد وقت أكتر من المسموح';
     if (/exception|refused|unavailable/i.test(raw)) return 'التنزيل ما بدأش أصلاً';
+    if (/no download id/i.test(raw)) return 'نظام التنزيل ما رجّعش رقم للطلب';
+    if (/short file|empty file/i.test(raw)) return 'الملف نزل ناقص';
+    if (/could not open the installer/i.test(raw)) return 'فتح شاشة التثبيت فشل';
     return raw ? 'سبب غير متوقع: ' + raw : 'سبب غير معروف';
 }
 
@@ -215,43 +224,87 @@ export function useApkUpdate() {
         setPhase('idle');
     };
 
+    const finish = (res: { needsPermission?: boolean } | undefined) => {
+        if (res && res.needsPermission) {
+            setPhase('needsPermission');
+        } else {
+            setPhase('idle');
+            setLatest(null);
+        }
+    };
+
+    /** Our own HTTP download. '' means it took the job, anything else is why it did not. */
+    const viaDirect = async (plugin: SelfUpdate, url: string): Promise<string> => {
+        if (!plugin.downloadDirect || !plugin.installFile) return 'no direct download in this build';
+        let handle: { remove?: () => void } | undefined;
+        try {
+            if (plugin.addListener) {
+                const h = plugin.addListener('progress', (d) => {
+                    if (typeof d?.percent === 'number') setProgress(d.percent);
+                });
+                handle = h instanceof Promise ? await h : h;
+            }
+            const res = await plugin.downloadDirect({ url });
+            if (!res?.path) return 'the download gave no file';
+            setProgress(100);
+            setPhase('installing');
+            finish(await plugin.installFile({ path: res.path }));
+            return '';
+        } catch (err) {
+            return 'direct ' + String(err).slice(0, 80);
+        } finally {
+            try {
+                handle?.remove?.();
+            } catch {
+                /* the listener dies with the page anyway */
+            }
+        }
+    };
+
+    /** DownloadManager, kept as the fallback for when our own request will not go through. */
+    const viaManager = async (plugin: SelfUpdate, url: string): Promise<string> => {
+        if (!plugin.download || !plugin.status || !plugin.install) return 'no download manager in this build';
+        try {
+            const res = await plugin.download({ url });
+            const id = Number(res?.id ?? res?.downloadId ?? 0);
+            if (!id) return 'no download id';
+            for (let i = 0; i < 900; i++) {
+                await new Promise((r) => window.setTimeout(r, 1000));
+                const st = await plugin.status({ id });
+                if (st.state === 'done') {
+                    setPhase('installing');
+                    finish(await plugin.install({ id }));
+                    return '';
+                }
+                if (st.state === 'failed') return st.reason || 'failed';
+                setProgress(st.progress || 0);
+            }
+            return 'timeout';
+        } catch (err) {
+            return String(err).slice(0, 80);
+        }
+    };
+
     const install = async () => {
         const url = latest?.url || lastKnownUrl;
         const plugin = selfUpdate();
-        if (!plugin || !plugin.download || !plugin.status || !plugin.install) {
-            // No native installer available: the honest fallback is the download page.
+        if (!plugin) {
             openUrl(url);
             return;
         }
         setPhase('downloading');
         setProgress(0);
         setReason('');
-        try {
-            const { id } = await plugin.download({ url });
-            for (let i = 0; i < 900; i++) {
-                await new Promise((r) => window.setTimeout(r, 1000));
-                const st = await plugin.status({ id });
-                if (st.state === 'done') {
-                    setPhase('installing');
-                    const res = await plugin.install({ id });
-                    if (res && res.needsPermission) {
-                        setPhase('needsPermission');
-                    } else {
-                        setPhase('idle');
-                        setLatest(null);
-                    }
-                    return;
-                }
-                if (st.state === 'failed') {
-                    fail(st.reason || 'failed');
-                    return;
-                }
-                setProgress(st.progress || 0);
-            }
-            fail('timeout');
-        } catch (err) {
-            fail('exception: ' + String(err).slice(0, 80));
-        }
+        // Our own request first: it is the path we control end to end, and the one that
+        // can say why it failed. DownloadManager is the fallback, not the plan.
+        const first = await viaDirect(plugin, url);
+        if (first === '') return;
+        setPhase('downloading');
+        setProgress(0);
+        const second = await viaManager(plugin, url);
+        if (second === '') return;
+        const useful = second && !/^no download manager/.test(second) ? second : first;
+        fail(useful || 'failed');
     };
 
     const open = () => {
