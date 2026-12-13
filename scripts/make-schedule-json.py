@@ -66,13 +66,27 @@ def day_counts(feed):
     return per
 
 
+def configured_ids():
+    """The channels the list is supposed to carry right now."""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(here, 'channels.json'), encoding='utf-8') as fh:
+            return {c.get('id') for c in json.load(fh)}
+    except Exception:
+        return set()
+
+
 def worse_than_live(new_feed, live_feed):
     """Every way the new feed is a downgrade on the one already published."""
     problems = []
     today = datetime.now(CAIRO).date().isoformat()
 
     new_ch = len(new_feed.get('channels') or [])
-    old_ch = len(live_feed.get('channels') or [])
+    # A channel taken out of the list on purpose is not a channel lost. The guard exists
+    # to catch a scrape that dropped channels, not to freeze the list forever.
+    configured = configured_ids()
+    live_ids = {c.get('id') for c in (live_feed.get('channels') or [])}
+    old_ch = len([i for i in live_ids if not configured or i in configured])
     if new_ch < old_ch:
         problems.append('channels %d -> %d' % (old_ch, new_ch))
 
