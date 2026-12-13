@@ -177,7 +177,22 @@ def main():
         for cid, h in ex.map(grab, CHANNELS):
             pages[cid] = h
 
+    # The last published feed, so a channel whose scrape comes back thin keeps the
+    # grid it already had instead of vanishing from the app. A channel a day behind
+    # is better than a channel that silently disappears.
+    PREV = {}
+    prev_path = PROJECT + '/docs/data/schedule.json'
+    try:
+        with open(prev_path, encoding='utf-8') as fh:
+            for ch in json.load(fh).get('channels', []):
+                PREV[ch.get('id')] = ch
+        print('carry-forward: %d channels available from the last published feed' % len(PREV))
+    except Exception as e:
+        print('carry-forward: no previous feed (%s), a thin scrape will drop the channel' % e,
+              file=sys.stderr)
+
     out = []
+    carried = 0
     for cid, name, sub, stream, country, source, trust in CHANNELS:
         h = pages.get(cid, '')
         elc_ok = len(h) >= 5000
@@ -194,6 +209,16 @@ def main():
             source = 'sattv'
         total = sum(len(d['entries']) for d in days)
         if total < 8:
+            prev = PREV.get(cid)
+            if prev and prev.get('days'):
+                kept = dict(prev)
+                kept.update(name=name, sub=sub, stream=stream, country=country,
+                            offsetMin=OFFSETS.get(cid, 0), trust=trust)
+                out.append(kept)
+                carried += 1
+                print('CARRY', cid, name, total, 'rows this run, kept the last published grid (%d days)'
+                      % len(prev['days']), file=sys.stderr)
+                continue
             print('SKIP thin', cid, name, total, file=sys.stderr)
             continue
         print(cid, name, country, 'days', len(days), 'entries', total,
@@ -209,6 +234,8 @@ def main():
 
     # A run that lost a chunk of the channels must not publish: the previous feed
     # is better than a grid missing a quarter of the list.
+    if carried:
+        print('carry-forward: %d channel(s) kept their last published grid' % carried)
     need = max(1, int(len(CHANNELS) * 0.9))
     if len(out) < need:
         print('FAIL: only %d of %d channels came back (need %d). data.ts left untouched.'

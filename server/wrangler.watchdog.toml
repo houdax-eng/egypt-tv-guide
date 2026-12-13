@@ -5,12 +5,14 @@ compatibility_date = "2026-12-01"
 # Watches the published feed and dispatches the refresh workflow when it goes
 # stale, so a dropped GitHub scheduled run is not the end of the story.
 # The token is a secret, not a var: npx wrangler secret put GITHUB_TOKEN --config server/wrangler.watchdog.toml
+# GitHub's own cron has never fired for this repo, so this worker is the only thing
+# refreshing the feed. One hour, not three: the feed is load-bearing now.
 
 [vars]
 GITHUB_REPO = "houdax-eng/egypt-tv-guide"
 GITHUB_WORKFLOW = "refresh.yml"
 FEED_URL = "https://houdax-eng.github.io/egypt-tv-guide/data/schedule.json"
-MAX_AGE_HOURS = "3"
+MAX_AGE_HOURS = "1"
 MIN_GAP_MINUTES = "60"
 
 [triggers]
