@@ -227,21 +227,35 @@ print('self-update: FileProvider declared for the direct download')
 gradle = AND / 'app/build.gradle'
 gtext = gradle.read_text(encoding='utf-8')
 if 'nowonKeystore' not in gtext:
-    gtext = gtext.replace(
-        'signingConfigs {',
-        'signingConfigs {\n'
-        '        nowonKeystore {\n'
+    inner = (
+        'nowonKeystore {\n'
         '            storeFile file(System.getenv("NOWON_KEYSTORE") ?: "nowon.keystore")\n'
         '            storePassword System.getenv("NOWON_STORE_PASSWORD")\n'
         '            keyAlias System.getenv("NOWON_KEY_ALIAS")\n'
         '            keyPassword System.getenv("NOWON_KEY_PASSWORD")\n'
-        '        }\n',
-        1)
-    gtext = gtext.replace('signingConfig signingConfigs.debug',
-                          'signingConfig signingConfigs.nowonKeystore', 1)
+        '        }'
+    )
+    if re.search(r'signingConfigs\s*\{', gtext):
+        gtext = re.sub(r'(signingConfigs\s*\{)', lambda m: m.group(1) + '\n        ' + inner,
+                       gtext, count=1)
+    else:
+        gtext = gtext.replace(
+            'android {',
+            'android {\n    signingConfigs {\n        ' + inner + '\n    }',
+            1)
+    gtext = re.sub(r'signingConfig\s+signingConfigs\.\w+',
+                   'signingConfig signingConfigs.nowonKeystore', gtext)
+    if 'signingConfig signingConfigs.nowonKeystore' not in gtext:
+        gtext = re.sub(r'(debug\s*\{)',
+                       lambda m: m.group(1) + '\n            signingConfig signingConfigs.nowonKeystore',
+                       gtext, count=1)
     gradle.write_text(gtext, encoding='utf-8')
 gtext = gradle.read_text(encoding='utf-8')
 if 'nowonKeystore' not in gtext or 'signingConfig signingConfigs.nowonKeystore' not in gtext:
+    print('---- app/build.gradle signing lines ----')
+    for line in gtext.splitlines():
+        if 'signing' in line.lower():
+            print('  ' + line.strip())
     fail('the stable signing config was not applied to app/build.gradle')
 print('signing: the app is signed with the stable key')
 
