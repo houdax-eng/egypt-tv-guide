@@ -7,7 +7,8 @@ import { MENU } from './menu';
 // the feed rebuild happen in the worker, which is the only place the repo token lives.
 type SatTvResult = { rowsJson: string; daysJson: string };
 type SatTvNative = {
-    run(opts: { days?: number }): Promise<SatTvResult>;
+    fetchDay(opts: { date: string }): Promise<{ status?: number; body?: string; warm?: number }>;
+    markDone?(): Promise<unknown>;
     progress?(): Promise<{ text?: string; detail?: string }>;
     lastCrash?(): Promise<{ crashed?: boolean; at?: number; why?: string }>;
     clearCrash?(): Promise<unknown>;
@@ -66,6 +67,48 @@ export async function readLastCrash(): Promise<boolean> {
     }
 }
 
+const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+
+/** The next four Cairo days, as yyyy-mm-dd, the way the sat.tv guide asks for them. */
+function nextDays(count: number): string[] {
+    const out: string[] = [];
+    const now = new Date();
+    for (let i = 0; i < count; i++) {
+        const d = new Date(now.getTime() + i * 86400000);
+        // Cairo is UTC+2 all year, and the guide wants the local calendar day.
+        const cairo = new Date(d.getTime() + 2 * 3600000);
+        out.push(cairo.toISOString().slice(0, 10));
+    }
+    return out;
+}
+
+/**
+ * The guide page's own markup, read in the app: one tab-joined row per programme, which is
+ * the shape the ingest worker already expects.
+ */
+function parseRows(html: string): string[] {
+    if (!html || html.indexOf('Attention Required') >= 0) return [];
+    const rows: string[] = [];
+    try {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const blocks = Array.from(doc.querySelectorAll('.container-channel-events'));
+        for (const block of blocks) {
+            const name = (block.querySelector('.channel-title')?.textContent || '').trim();
+            if (!name) continue;
+            const events = Array.from(block.querySelectorAll('.container-event'));
+            for (const ev of events) {
+                const d = (ev.querySelector('.event-data-date')?.textContent || '').trim();
+                const t = (ev.querySelector('.event-data-title')?.textContent || '').trim();
+                const n = (ev.querySelector('.event-data-info')?.textContent || '').trim();
+                rows.push([name, d, t, n].join('\t'));
+            }
+        }
+    } catch {
+        return [];
+    }
+    return rows;
+}
+
 type Failure = { code?: string; message?: string };
 
 function messageFor(err: Failure): string {
@@ -117,37 +160,32 @@ export async function refreshSatTv(onProgress: (s: SatTvState) => void): Promise
     onProgress({ phase: 'running', text: MENU.sattv.opening, detail: MENU.sattv.openingHint });
     // The native side reports what it is doing, day by day, and the row shows it. This
     // is a poll rather than a callback so nothing is pushed across threads natively.
-    let last = '';
-    const timer = window.setInterval(() => {
-        if (!plugin.progress) return;
-        plugin.progress()
-            .then((res) => {
-                const text = String(res?.text || '');
-                const detail = String(res?.detail || '');
-                const line = text + '|' + detail;
-                if (text && line !== last) {
-                    last = line;
-                    onProgress({ phase: 'running', text, detail });
-                }
-            })
-            .catch(() => {});
-    }, 1500);
-    let scraped: SatTvResult;
-    try {
-        scraped = await plugin.run({ days: 4 });
-    } catch (err) {
-        window.clearInterval(timer);
-        return { phase: 'error', text: messageFor(err as Failure) };
+    const days = nextDays(4);
+    const rows: string[] = [];
+    for (let i = 0; i < days.length; i++) {
+        onProgress({
+            phase: 'running',
+            text: MENU.sattv.dayOf.replace('{n}', String(i + 1)).replace('{all}', String(days.length)),
+            detail: days[i],
+        });
+        let res: { status?: number; body?: string; warm?: number } | undefined;
+        try {
+            res = await plugin.fetchDay({ date: days[i] });
+        } catch (err) {
+            return { phase: 'error', text: MENU.sattv.failed, detail: String(err).slice(0, 120) };
+        }
+        const status = Number(res?.status || 0);
+        if (status === 403) {
+            // Cloudflare's answer, reported as itself rather than as a generic failure.
+            return { phase: 'error', text: MENU.sattv.blocked, detail: 'HTTP 403' };
+        }
+        if (status !== 200) {
+            return { phase: 'error', text: MENU.sattv.failed, detail: 'HTTP ' + status };
+        }
+        rows.push(...parseRows(String(res?.body || '')));
+        await sleep(1500);
     }
-    window.clearInterval(timer);
-    let rows: string[] = [];
-    let days: string[] = [];
-    try {
-        rows = JSON.parse(scraped?.rowsJson || '[]') as string[];
-        days = JSON.parse(scraped?.daysJson || '[]') as string[];
-    } catch {
-        rows = [];
-    }
+    await plugin.markDone?.();
     if (!rows.length) {
         return { phase: 'error', text: MENU.sattv.empty };
     }
