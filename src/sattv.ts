@@ -242,7 +242,9 @@ export async function refreshSatTv(onProgress: (s: SatTvState) => void): Promise
         });
         let got = false;
         for (let attempt = 1; attempt <= MAX_TRIES_PER_DAY && !got; attempt++) {
-            let res: { status?: number; body?: string; retryAfter?: string | null } | undefined;
+            let res:
+                | { status?: number; body?: string; warm?: number; retryAfter?: string | null }
+                | undefined;
             try {
                 res = await plugin.fetchDay({ date: days[i] });
             } catch (err) {
@@ -274,9 +276,25 @@ export async function refreshSatTv(onProgress: (s: SatTvState) => void): Promise
                 continue;
             }
             if (status === 403) {
-                return { phase: 'error', text: MENU.sattv.blocked, detail: 'HTTP 403' };
+                // A 403 is Cloudflare refusing, not the endpoint being busy. Tapping again
+                // digs deeper, so the app stands down for hours and says which request was
+                // refused: the page that sets the cookies, or the day request itself.
+                setWait(6 * 3600);
+                return {
+                    phase: 'error',
+                    text: MENU.sattv.blocked,
+                    detail: MENU.sattv.detailWithWarm
+                        .replace('{code}', String(status))
+                        .replace('{warm}', res?.warm ? String(res.warm) : '-'),
+                };
             }
-            return { phase: 'error', text: MENU.sattv.failed, detail: 'HTTP ' + status };
+            return {
+                phase: 'error',
+                text: MENU.sattv.failed,
+                detail: MENU.sattv.detailWithWarm
+                    .replace('{code}', String(status))
+                    .replace('{warm}', res?.warm ? String(res.warm) : '-'),
+            };
         }
         if (!got) {
             setWait(600);

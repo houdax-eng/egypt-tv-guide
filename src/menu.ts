@@ -60,6 +60,8 @@ export const MENU = {
         slowDown: 'sat.tv طلب مننا نهدّي شوية.',
         slowDownWait: 'sat.tv طلب نهدّي، بنستنى {s} ثانية…',
         tryIn: 'جرّب تاني بعد {min} دقيقة.',
+        detailWithWarm: 'HTTP {code} · فتح الصفحة {warm}',
+        hoursWait: 'sat.tv رافض الشبكة دي دلوقتي. سيبه كام ساعة وجرّب تاني.',
         busy: 'فيه تحديث شغال بالفعل.',
         failed: 'حصلت مشكلة ومقدرناش نكمّل. جرّب تاني.',
         uploadFailed: 'جمعنا المواعيد بس الرفع فشل.',
