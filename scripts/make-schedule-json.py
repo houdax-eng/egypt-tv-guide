@@ -11,9 +11,12 @@ Run after refresh.py has rewritten src/data.ts:
 
 Writes site/data/schedule.json (build-static.mjs copies it to docs/data/).
 
-It refuses to write a feed that is worse than the one already published. A scrape
-that comes back thin must fail loudly and leave the live feed alone, because the
-app trusts a newer generatedAt and would swap a good grid for a bad one.
+It refuses to write a feed that is worse than the one already published, but only
+for the two things that mean the scrape itself broke: a channel that disappeared,
+and a grid that does not reach tomorrow. Days that get shorter are reported, not
+refused: Sat.tv cannot be refreshed from the runner at all, so the days its
+snapshot covers can only thin out between phone refreshes, and treating that as a
+failure froze the whole feed.
 """
 import json
 import os
@@ -102,21 +105,23 @@ def worse_than_live(new_feed, live_feed):
         problems.append('stops at %s, before tomorrow (%s)' % (max(new_days), tomorrow))
 
     if old_days:
-        # The live tail may only shrink because the Sat.tv snapshot ran out, which is
-        # expected and is the workflow's documented behaviour. If this run did refresh
-        # Sat.tv, nothing may shrink at all.
+        # Thinning is reported, never a veto. Sat.tv refuses the runner, so the days its
+        # snapshot covers lose rows until his phone refreshes it, and blocking on that
+        # froze the feed for hours. The numbers still go in the log, with the age of the
+        # snapshot that explains them, so a real scrape collapse is visible to whoever
+        # reads the run.
         age = sattv_age_hours()
-        if age is not None and age < SATTV_FRESH_HOURS:
-            if max(new_days) < max(old_days):
-                problems.append('last day %s -> %s (Sat.tv refreshed this run)'
-                                % (max(old_days), max(new_days)))
-        # Whatever days both feeds carry beyond today must not come back thinner.
+        if max(new_days) < max(old_days):
+            print('note: last day %s -> %s (Sat.tv snapshot %s)'
+                  % (max(old_days), max(new_days),
+                     'unknown age' if age is None else '%.1f h old' % age))
         for day in sorted(set(new_days) & set(old_days)):
             if day <= today:
                 continue  # today shrinks by itself as the day airs
             old_n = old_days[day]
             if old_n and new_days[day] < old_n * (1 - THIN_TOLERANCE):
-                problems.append('%s entries %d -> %d' % (day, old_n, new_days[day]))
+                print('note: %s entries %d -> %d (allowed, Sat.tv days thin between '
+                      'phone refreshes)' % (day, old_n, new_days[day]))
     return problems
 
 
