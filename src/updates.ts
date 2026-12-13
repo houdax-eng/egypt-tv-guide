@@ -41,6 +41,13 @@ export function useAppUpdate() {
     const [applying, setApplying] = useState(false);
 
     useEffect(() => {
+        // Inside the APK the files ship with the app and the service worker only ever
+        // holds an older copy. Reloading there costs him his place, so it is off on device.
+        const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean; platform?: string } })
+            .Capacitor;
+        if (cap && (cap.isNativePlatform ? cap.isNativePlatform() : !!cap.platform && cap.platform !== 'web')) {
+            return;
+        }
         const sw = swRef();
         if (!sw) return;
         let alive = true;

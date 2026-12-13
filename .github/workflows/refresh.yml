@@ -78,11 +78,16 @@ jobs:
               echo 'published the feed'
               exit 0
             fi
-            echo "push attempt $i lost the race, rebasing onto origin/main"
+            echo "push attempt $i lost the race, rebuilding on origin/main"
+            # Take the branch exactly as it now stands and put only this run's feed on
+            # top of it. Committing a stale index here reverts every commit that landed
+            # while the run was working; that happened once and cost the channel list,
+            # both plugins and the whole app bundle.
+            cp docs/data/schedule.json "$RUNNER_TEMP/feed.json"
             git fetch origin main
-            git reset --soft origin/main
-            git checkout origin/main -- scripts/sattv.json
-            git add docs/data/schedule.json scripts/sattv.json
+            git reset --hard origin/main
+            cp "$RUNNER_TEMP/feed.json" docs/data/schedule.json
+            git add docs/data/schedule.json
             git commit -m 'Refresh schedule feed [skip ci]'
           done
           echo 'could not publish the feed after three attempts'

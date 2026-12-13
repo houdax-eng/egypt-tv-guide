@@ -2,20 +2,19 @@ package com.mahmoud.tvguide;
 
 import android.annotation.SuppressLint;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.content.SharedPreferences;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebViewClient;
-import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -66,13 +65,17 @@ public class SatTvPlugin extends Plugin {
 
     private FrameLayout root;
     private WebView web;
-    private TextView status;
-    private TextView detail;
-    private boolean showingPage = false;
+    private volatile String progressMain = "";
+    private volatile String progressSub = "";
     private int dayIndex = 0;
     private int attempt = 0;
     private boolean done = false;
     private PluginCall pending;
+
+    private static final String PREFS = "nowon.sattv";
+    private static final String KEY_RUNNING = "running";
+    private static final String KEY_AT = "runAt";
+    private static final String KEY_WHY = "why";
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @PluginMethod
@@ -100,10 +103,11 @@ public class SatTvPlugin extends Plugin {
             cal.add(Calendar.DAY_OF_MONTH, 1);
         }
 
+        markRunning();
         try {
             buildUi();
-        } catch (Exception e) {
-            finishError("UI", "مش قادر أفتح نافذة sat.tv.");
+        } catch (Throwable e) {
+            finishError("UI", "مش قادر أفتح نافذة sat.tv. (" + e + ")");
             return;
         }
 
@@ -113,14 +117,75 @@ public class SatTvPlugin extends Plugin {
             finishError("TIMEOUT", "sat.tv خد وقت أكتر من المسموح. جرّب تاني.");
         }, OVERALL_TIMEOUT_MS);
 
-        web.loadUrl(SITE);
+        try {
+            web.loadUrl(SITE);
+        } catch (Throwable e) {
+            finishError("UI", "مش قادر أفتح sat.tv. (" + e + ")");
+        }
+    }
+
+    /**
+     * A WebView whose renderer process dies takes the whole app down with it unless this
+     * is handled: on Android 8+ that is the one way this screen can close the app without
+     * any exception to catch. Returning true keeps the process alive and reports it.
+     */
+    @Override
+    public void handleOnDestroy() {
+        try {
+            teardown();
+        } catch (Throwable ignored) {
+        }
+        super.handleOnDestroy();
+    }
+
+    private void markRunning() {
+        try {
+            SharedPreferences p = getContext().getSharedPreferences(PREFS, 0);
+            p.edit().putBoolean(KEY_RUNNING, true)
+                    .putLong(KEY_AT, System.currentTimeMillis())
+                    .remove(KEY_WHY).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void markStopped(String why) {
+        try {
+            SharedPreferences p = getContext().getSharedPreferences(PREFS, 0);
+            p.edit().putBoolean(KEY_RUNNING, false).putString(KEY_WHY, why == null ? "" : why).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * What the last run left behind. If it says running, the process died mid-fetch and
+     * the app can say so next launch instead of the tap being a silent disappearance.
+     */
+    @PluginMethod
+    public void lastCrash(PluginCall call) {
+        JSObject ret = new JSObject();
+        try {
+            SharedPreferences p = getContext().getSharedPreferences(PREFS, 0);
+            ret.put("crashed", p.getBoolean(KEY_RUNNING, false));
+            ret.put("at", p.getLong(KEY_AT, 0));
+            ret.put("why", p.getString(KEY_WHY, ""));
+        } catch (Throwable e) {
+            ret.put("crashed", false);
+            ret.put("at", 0);
+            ret.put("why", "");
+        }
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void clearCrash(PluginCall call) {
+        markStopped("seen");
+        call.resolve(new JSObject());
     }
 
     private void buildUi() {
         android.app.Activity activity = getActivity();
+        if (activity == null) throw new IllegalStateException("no activity");
         root = new FrameLayout(activity);
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        root.setBackgroundColor(Color.parseColor("#0b0e13"));
 
         web = new WebView(activity);
         WebSettings s = web.getSettings();
@@ -133,69 +198,71 @@ public class SatTvPlugin extends Plugin {
             @Override
             public void onPageFinished(WebView view, String url) {
                 if (done) return;
-                ui.postDelayed(SatTvPlugin.this::startDay, 2500);
+                ui.postDelayed(() -> safe(SatTvPlugin.this::startDay), 2500);
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
+                // A failed subresource is not fatal; the day fetches report their own state.
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                // The renderer died (usually memory on a heavy page). The app survives only
+                // because this returns true, and the row reports it instead of vanishing.
+                try {
+                    finishError("RENDERER", "صفحة sat.tv وقعت على الموبايل. جرّب تاني.");
+                } catch (Throwable ignored) {
+                }
+                return true;
             }
         });
-        root.addView(web, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        final LinearLayout sheet = new LinearLayout(activity);
-        sheet.setOrientation(LinearLayout.VERTICAL);
-        sheet.setGravity(Gravity.CENTER);
-        sheet.setBackgroundColor(Color.parseColor("#f20b0e13"));
-        sheet.setPadding(48, 48, 48, 48);
+        // One pixel and fully transparent, but still attached to the window: attached keeps
+        // the renderer from being throttled the way a detached or background page would be,
+        // and at one pixel behind everything he never sees a page at all.
+        root.addView(web, new FrameLayout.LayoutParams(1, 1));
+        root.setAlpha(0f);
+        root.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        activity.addContentView(root, new FrameLayout.LayoutParams(1, 1));
+    }
 
-        TextView title = new TextView(activity);
-        title.setText("تحديث دليل Sat.tv");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(20);
-        title.setTypeface(null, Typeface.BOLD);
-        title.setGravity(Gravity.CENTER);
-        sheet.addView(title);
-
-        status = new TextView(activity);
-        status.setTextColor(Color.parseColor("#e8e8ea"));
-        status.setTextSize(16);
-        status.setGravity(Gravity.CENTER);
-        status.setPadding(0, 28, 0, 8);
-        sheet.addView(status);
-
-        detail = new TextView(activity);
-        detail.setTextColor(Color.parseColor("#9aa0aa"));
-        detail.setTextSize(13);
-        detail.setGravity(Gravity.CENTER);
-        detail.setPadding(0, 0, 0, 24);
-        sheet.addView(detail);
-
-        Button reveal = new Button(activity);
-        reveal.setText("إظهار صفحة sat.tv");
-        reveal.setAllCaps(false);
-        reveal.setOnClickListener(v -> {
-            showingPage = !showingPage;
-            sheet.setVisibility(showingPage ? View.GONE : View.VISIBLE);
-            if (showingPage) web.bringToFront();
-        });
-        sheet.addView(reveal);
-
-        Button cancel = new Button(activity);
-        cancel.setText("إلغاء");
-        cancel.setAllCaps(false);
-        cancel.setOnClickListener(v -> finishError("CANCELLED", "اتلغى. مفيش حاجة اترفعت."));
-        sheet.addView(cancel);
-
-        root.addView(sheet, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        activity.addContentView(root, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    /** Nothing that happens inside the sat.tv fetch may reach the main thread uncaught. */
+    private void safe(Runnable r) {
+        try {
+            r.run();
+        } catch (Throwable e) {
+            try {
+                finishError("INTERNAL", "حصل خطأ في تحديث القنوات. (" + e + ")");
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     private void setStatus(String main, String sub) {
-        if (status != null) status.setText(main);
-        if (detail != null) detail.setText(sub == null ? "" : sub);
+        progressMain = main == null ? "" : main;
+        progressSub = sub == null ? "" : sub;
+    }
+
+    /** What the fetch is doing right now, polled by the app so the row can show it. */
+    @PluginMethod
+    public void progress(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("text", progressMain);
+        ret.put("detail", progressSub);
+        call.resolve(ret);
     }
 
     private void startDay() {
+        if (done) return;
+        try {
+            startDayInner();
+        } catch (Throwable e) {
+            finishError("INTERNAL", "حصل خطأ في تحديث القنوات. (" + e + ")");
+        }
+    }
+
+    private void startDayInner() {
         if (done) return;
         if (dayIndex >= dates.size()) {
             finishOk();
@@ -205,6 +272,10 @@ public class SatTvPlugin extends Plugin {
                 attempt > 0
                         ? "المحاولة " + (attempt + 1) + " من " + MAX_ATTEMPTS
                         : (dayIndex + 1) + " من " + dates.size() + " أيام");
+        if (web == null) {
+            finishError("INTERNAL", "الصفحة اتقفلت قبل ما تخلص. جرّب تاني.");
+            return;
+        }
         web.evaluateJavascript(harvestJs(dayIndex, dates.get(dayIndex)), null);
     }
 
@@ -243,7 +314,7 @@ public class SatTvPlugin extends Plugin {
     private final class Bridge {
         @JavascriptInterface
         public void done(int index, int status, String rowsJson) {
-            ui.post(() -> onDayResult(index, status, rowsJson));
+            ui.post(() -> safe(() -> onDayResult(index, status, rowsJson)));
         }
     }
 
@@ -263,7 +334,7 @@ public class SatTvPlugin extends Plugin {
                     (dayIndex + 1) + " من " + dates.size() + " أيام");
             dayIndex++;
             attempt = 0;
-            ui.postDelayed(this::startDay, DAY_GAP_MS);
+            ui.postDelayed(() -> safe(this::startDay), DAY_GAP_MS);
             return;
         }
 
@@ -272,7 +343,7 @@ public class SatTvPlugin extends Plugin {
             setStatus("sat.tv مردّش على يوم " + human(dates.get(dayIndex)),
                     "بحاول تاني، المحاولة " + (attempt + 1) + " من " + MAX_ATTEMPTS
                             + (status == 403 ? " · رسالة حماية من Cloudflare" : ""));
-            ui.postDelayed(this::startDay, RETRY_GAP_MS);
+            ui.postDelayed(() -> safe(this::startDay), RETRY_GAP_MS);
             return;
         }
 
@@ -291,12 +362,13 @@ public class SatTvPlugin extends Plugin {
             finishOk();
             return;
         }
-        ui.postDelayed(this::startDay, DAY_GAP_MS);
+        ui.postDelayed(() -> safe(this::startDay), DAY_GAP_MS);
     }
 
     private void finishOk() {
         if (done) return;
         done = true;
+        markStopped("ok");
         setStatus("جمعت " + collected.length() + " برنامج", "بجهّز الرفع…");
         // JSON strings rather than JSArray/JSONArray: the app parses them, and this
         // avoids depending on which constructors Capacitor's wrapper happens to expose.
@@ -309,28 +381,29 @@ public class SatTvPlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("rowsJson", collected.toString());
         ret.put("daysJson", dayList.toString());
-        ui.postDelayed(() -> {
+        ui.postDelayed(() -> safe(() -> {
             teardown();
             if (pending != null) {
                 PluginCall c = pending;
                 pending = null;
                 c.resolve(ret);
             }
-        }, 600);
+        }), 600);
     }
 
     private void finishError(String code, String message) {
         if (done) return;
         done = true;
+        markStopped(code);
         setStatus(message, "");
-        ui.postDelayed(() -> {
+        ui.postDelayed(() -> safe(() -> {
             teardown();
             if (pending != null) {
                 PluginCall c = pending;
                 pending = null;
                 c.reject(message, code);
             }
-        }, 400);
+        }), 400);
     }
 
     private void teardown() {
@@ -345,8 +418,8 @@ public class SatTvPlugin extends Plugin {
                 ((ViewGroup) root.getParent()).removeView(root);
             }
             root = null;
-            status = null;
-            detail = null;
+            progressMain = "";
+            progressSub = "";
         } catch (Exception ignored) {
         }
     }
