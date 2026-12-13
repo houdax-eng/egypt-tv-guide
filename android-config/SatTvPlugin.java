@@ -17,7 +17,6 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -299,9 +298,17 @@ public class SatTvPlugin extends Plugin {
         if (done) return;
         done = true;
         setStatus("جمعت " + collected.length() + " برنامج", "بجهّز الرفع…");
+        // JSON strings rather than JSArray/JSONArray: the app parses them, and this
+        // avoids depending on which constructors Capacitor's wrapper happens to expose.
+        StringBuilder dayList = new StringBuilder("[");
+        for (int i = 0; i < dates.size(); i++) {
+            if (i > 0) dayList.append(',');
+            dayList.append('"').append(dates.get(i)).append('"');
+        }
+        dayList.append(']');
         JSObject ret = new JSObject();
-        ret.put("rows", collected);
-        ret.put("days", new JSArray(dates));
+        ret.put("rowsJson", collected.toString());
+        ret.put("daysJson", dayList.toString());
         ui.postDelayed(() -> {
             teardown();
             if (pending != null) {

@@ -5,7 +5,7 @@ import { MENU } from './menu';
 // block page, so the reading happens in a WebView inside this app, on whatever network
 // the phone is on. The reading is a native plugin; the upload is here; the commit and
 // the feed rebuild happen in the worker, which is the only place the repo token lives.
-type SatTvResult = { rows: string[]; days: string[] };
+type SatTvResult = { rowsJson: string; daysJson: string };
 type SatTvNative = { run(opts: { days?: number }): Promise<SatTvResult> };
 
 type CapWindow = {
@@ -99,16 +99,24 @@ export async function refreshSatTv(onProgress: (s: SatTvState) => void): Promise
     } catch (err) {
         return { phase: 'error', text: messageFor(err as Failure) };
     }
-    if (!scraped || !scraped.rows || !scraped.rows.length) {
+    let rows: string[] = [];
+    let days: string[] = [];
+    try {
+        rows = JSON.parse(scraped?.rowsJson || '[]') as string[];
+        days = JSON.parse(scraped?.daysJson || '[]') as string[];
+    } catch {
+        rows = [];
+    }
+    if (!rows.length) {
         return { phase: 'error', text: MENU.sattv.empty };
     }
     onProgress({
         phase: 'uploading',
         text: MENU.sattv.uploading,
-        detail: `${scraped.rows.length} ${MENU.sattv.rows}`,
+        detail: `${rows.length} ${MENU.sattv.rows}`,
     });
     try {
-        return await upload(scraped.rows, scraped.days || []);
+        return await upload(rows, days);
     } catch {
         return { phase: 'error', text: MENU.sattv.uploadFailed, detail: MENU.sattv.offline };
     }
