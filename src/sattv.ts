@@ -32,7 +32,9 @@ function nativePlugin(): SatTvNative | null {
         : !!cap.platform && cap.platform !== 'web';
     if (!native) return null;
     const plugin = cap.Plugins?.SatTv;
-    return plugin && typeof plugin.run === 'function' ? plugin : null;
+    // fetchDay, not run: this gate still tested run after the WebView was replaced, so
+    // the row hid itself on a build whose plugin was perfectly fine.
+    return plugin && typeof plugin.fetchDay === 'function' ? plugin : null;
 }
 
 const INGEST_URL = 'https://nowon-sattv-ingest.houda-x.workers.dev/ingest';
