@@ -31,7 +31,13 @@ jobs:
         with:
           python-version: '3.12'
 
+      # Only the Sat.tv fetch needs this browser, and that fetch cannot succeed from
+      # this runner anyway (Cloudflare answers 403). A flaky apt mirror on the runner
+      # image once failed here and killed the whole refresh before any scraping, so
+      # this step is allowed to fail: the sat.tv step below then fails harmlessly and
+      # elcinema plus menachannels still publish.
       - name: Install a browser for the Sat.tv fetch
+        continue-on-error: true
         run: |
           python3 -m pip install --quiet playwright
           python3 -m playwright install --with-deps chromium
